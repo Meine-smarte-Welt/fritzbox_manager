@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "FRITZ!Box verbinden",
-        "description": "Vul het adres en de inloggegevens van je FRITZ!Box in. De gebruiker heeft het recht \"FRITZ!Box-instellingen\" nodig om te kunnen schakelen. Laat je de poort leeg, dan wordt de standaardpoort gebruikt.",
+        "description": "Vul het adres en de inloggegevens van je FRITZ!Box in. De gebruiker heeft het recht \"FRITZ!Box-instellingen\" nodig om te kunnen schakelen. Laat je de poort leeg, dan wordt de standaardpoort gebruikt.\n\nBevalt de integratie? Abonneer je op het kanaal: {abo_url} · Steunen: {linktree_url}",
         "data": {
           "host": "Adres (IP of fritz.box)",
           "port": "Poort (optioneel)",
@@ -47,7 +47,7 @@
     "step": {
       "init": {
         "title": "FRITZ!Box Manager",
-        "description": "Geïnstalleerde versie: {version}. {update_info}",
+        "description": "Geïnstalleerde versie: {version}. {update_info}\n\nBevalt de integratie? Abonneer je op het kanaal: {abo_url} · Steunen: {linktree_url}",
         "data": {
           "scan_interval": "Ophaalinterval (seconden)",
           "events_enabled": "Home Assistant-gebeurtenissen versturen (internet weg/terug, nieuw IP, firmware-update)"
@@ -55,11 +55,9 @@
         "sections": {
           "optional": {
             "name": "Optionele instellingen",
-            "description": "Experimentele en minder gebruikte functies. Ze zijn ongetest en standaard uit.",
+            "description": "Minder vaak gebruikte functies. CPU-temperatuur en back-up zijn experimenteel (niet getest); de back-up is altijd beschikbaar en alleen in de kaart te gebruiken.",
             "data": {
               "cpu_temperature": "CPU-temperatuur ophalen (experimenteel, leest de webinterface van de box)",
-              "experimental_enabled": "Experimentele functies toestaan (ongetest, hoofdschakelaar)",
-              "backup_enabled": "Experimenteel: back-up van de FRITZ!Box-instellingen (vereist de hoofdschakelaar)",
               "backup_keep": "Back-up: aantal te bewaren bestanden (oudere worden verwijderd)"
             }
           }

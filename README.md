@@ -1,6 +1,13 @@
 | 🇩🇪<br>**Deutsch** | [🇬🇧<br>**English**](README.en.md) | [🇳🇱<br>**Nederlands**](README.nl.md) |
 |:-:|:-:|:-:|
 
+[![YouTube abonnieren](https://img.shields.io/badge/YouTube-Abonnieren-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@meinesmartewelt?sub_confirmation=1)
+[![Facebook](https://img.shields.io/badge/Facebook-Folgen-1877F2?logo=facebook&logoColor=white)](https://www.facebook.com/meinesmartewelt)
+[![Instagram](https://img.shields.io/badge/Instagram-Folgen-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/meinesmartewelt)
+[![TikTok](https://img.shields.io/badge/TikTok-Folgen-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@meinesmartewelt)
+[![Blog](https://img.shields.io/badge/Blog-Lesen-3b6642)](https://meinesmartewelt.de)
+[![Unterstützen](https://img.shields.io/badge/Unterst%C3%BCtzen-Linktree-ed8c2a)](https://meinesmartewelt.de/linktree)
+
 ![FRITZ!Box Manager](docs/images/fritzbox_manager.webp)
 
 # FRITZ!Box Manager
@@ -21,7 +28,7 @@ Home-Assistant-Integration mit Dashboard-Karte für die Systemdaten deiner FRITZ
 - **WLAN:** alle Funknetze mit Kanal, Standard, Geräten; Popup mit Details; Netze ein-/ausschalten (nur Administratoren, Ausschalten mit Zwei-Klick-Bestätigung).
 - **Module:** Popups, die die Karten deiner Integrationen *FRITZ!Box Anrufe*, *Netzwerk* und *Ereignisse* einbetten. Entitäten werden automatisch erkannt; von Hand festlegbar.
 - **Einstellungen:** App-Version mit Update-Hinweis, Verbindung, Optionen (Intervall, Ereignisse; optionale Einstellungen wie die CPU-Temperatur in einem einklappbaren Unterabschnitt), Wartung (Neu verbinden, Neustart – Zwei-Klick), Ereignisprotokoll.
-- **Backup (experimentell, standardmäßig aus):** Sicherung der FRITZ!Box-Einstellungen anstoßen und im Home-Assistant-Konfigurationsordner speichern – siehe [EXPERIMENTELL.md](EXPERIMENTELL.md).
+- **Backup (experimentell, aber aktiv):** Sicherung der FRITZ!Box-Einstellungen anstoßen und im Home-Assistant-Konfigurationsordner speichern – siehe [EXPERIMENTELL.md](EXPERIMENTELL.md).
 - Entitäten: Sensoren, Binärsensoren, WLAN-Schalter, Schaltflächen (Neustart, Neu verbinden).
 - Sprachen: Deutsch, Englisch, Niederländisch.
 
@@ -31,14 +38,14 @@ Erste öffentliche Version.
 
 - **Karteikarten einzeln ein-/ausschaltbar.** Jede Karteikarte der Übersicht hat einen eigenen Schalter (`show_tile_*`). Wer kein DSL hat (z. B. Glasfaser), schaltet *DSL-Leitung* aus; die DSL-Werte verschwinden dann auch in der Kategorie *Internet*.
 - **Karten-Editor als Akkordeon.** Die Kategorien stehen als einklappbare Abschnitte im Editor; Karteikarten und Module liegen jeweils in ihrer Kategorie.
-- **Optionen gebündelt.** Optionale Einstellungen (CPU-Temperatur, Experimentelle Funktionen, Backup, Anzahl Backups) stehen im Optionen-Dialog und in der Karte (*Einstellungen → Optionen*) in einem einklappbaren Abschnitt.
+- **Optionen gebündelt.** Optionale Einstellungen (CPU-Temperatur, Anzahl Backups) stehen im Optionen-Dialog und in der Karte (*Einstellungen → Optionen*) in einem einklappbaren Abschnitt.
 - **WLAN im HTTP-Modus** toleranter: nur die Netz-Grundangaben sind Pflicht, bei verweigerter unverschlüsselter Abfrage wird einmal die verschlüsselte Schnittstelle (Port 49443) genutzt; das gilt auch fürs Schalten. **Ungeprüft an einer echten Box**, Ursache nicht bestätigt. Hilft das nicht, nenne bitte den Grund, den die Karte unter *Einstellungen → Verbindung* zeigt.
-- **CPU-Temperatur** (experimentell, aus) wird wie bei *FRITZ!Box Netzwerk* über die Weboberfläche der Box gelesen. **Backup** der Box-Einstellungen (experimentell, aus): siehe [EXPERIMENTELL.md](EXPERIMENTELL.md).
+- **CPU-Temperatur** (experimentell, aus) wird wie bei *FRITZ!Box Netzwerk* über die Weboberfläche der Box gelesen. **Backup** der Box-Einstellungen (experimentell, aktiv): siehe [EXPERIMENTELL.md](EXPERIMENTELL.md).
 - Glasfaser-Modelle ohne DSL zeigen „–“ statt Nullwerten, und bei leerer WLAN-Liste nennt die Karte den Grund.
 
 ## Bilder
 
-Alle Bilder zeigen **Testdaten** (keine echte FRITZ!Box). Der Bereich *Experimentell* und der Karten-Editor sind darauf nicht zu sehen.
+Alle Bilder zeigen **Testdaten** (keine echte FRITZ!Box). Die Badges „Experimentell“ und der Karten-Editor sind darauf nicht zu sehen.
 
 | Übersicht | WLAN | WLAN-Popup |
 |:-:|:-:|:-:|
@@ -74,7 +81,7 @@ Die Karte wird automatisch als Lovelace-Ressource (`/fritzbox_manager_files/frit
 type: custom:fritzbox-manager-card
 ```
 
-Wichtige Schlüssel: `title`, `show_title`, `show_overview|system|internet|wifi|modules|settings`, `show_tile_internet|download|upload|wifi|box|traffic|dsl|quick`, `show_experimental`, `default_tab`, `zoom`, `read_only`, `entry_id` (nur bei mehreren Boxen), `module_calls_config`, `module_network_config`, `module_events_config`, `color_*`. Alles ist auch im grafischen Editor einstellbar. Beispiele: [`examples/`](examples/).
+Wichtige Schlüssel: `title`, `show_title`, `show_overview|system|internet|wifi|modules|settings`, `show_tile_internet|download|upload|wifi|box|traffic|dsl|quick`, `default_tab`, `zoom`, `read_only`, `entry_id` (nur bei mehreren Boxen), `module_calls_config`, `module_network_config`, `module_events_config`, `color_*`. Alles ist auch im grafischen Editor einstellbar. Beispiele: [`examples/`](examples/).
 
 ### Karteikarten ein- und ausschalten
 
@@ -90,7 +97,7 @@ Schlüssel: `show_tile_internet`, `show_tile_download`, `show_tile_upload`, `sho
 
 ### Karten-Editor
 
-Im grafischen Editor sind die Kategorien als **einklappbare Abschnitte (Akkordeon)** zusammengefasst: *Übersicht* (mit den Karteikarten), *Box*, *Internet*, *WLAN*, *Module* (mit den Modulen) und *Einstellungen*, danach *Darstellung*, *Bearbeiten*, *Experimentell* und *Farben*.
+Im grafischen Editor sind die Kategorien als **einklappbare Abschnitte (Akkordeon)** zusammengefasst: *Übersicht* (mit den Karteikarten), *Box*, *Internet*, *WLAN*, *Module* (mit den Modulen) und *Einstellungen*, danach *Darstellung*, *Bearbeiten* und *Farben*.
 
 > Abweichung von den anderen Managern: Diese Karte hat keine Spaltenlisten und deshalb **keine** Suche, Filter, Sortierung oder Spaltenschalter.
 
@@ -114,7 +121,7 @@ Leer = Theme-Standard. Erlaubt sind Hex, `rgb()`, `hsl()`, `var(--…)`; Ungült
 | `fritzbox_manager.reconnect` | Internetverbindung neu aufbauen |
 | `fritzbox_manager.reboot` | Box neu starten |
 | `fritzbox_manager.check_for_update` | App-Version bei GitHub prüfen |
-| `fritzbox_manager.create_backup` | *Experimentell:* Backup der Box-Einstellungen erstellen (`password` erforderlich; nur mit aktivierten Schaltern) |
+| `fritzbox_manager.create_backup` | *Experimentell:* Backup der Box-Einstellungen erstellen (`password` erforderlich; nur Administratoren) |
 
 Alle Services sind Administratoren vorbehalten; `entry_id` ist optional.
 
@@ -132,7 +139,7 @@ Die Version steht an drei Stellen: Karte → Zahnrad → *App-Version*, oben im 
 
 ## Einstellungen
 
-Abfrageintervall (10–600 s, Standard 30 s) und Ereignisse senden. Alle weiteren Einstellungen stehen im Optionen-Dialog (*Konfigurieren*) in einem einklappbaren Abschnitt **Optionale Einstellungen**: CPU-Temperatur (experimentell, aus), Experimentelle Funktionen (Hauptschalter, aus), Backup (experimentell, aus), Anzahl aufbewahrter Backups (1–50, Standard 10). In der Karte stehen sie unter *Einstellungen → Optionen → Optionale Einstellungen*. Der Bereich *Experimentell* erscheint in der Karte nur mit `show_experimental: true`.
+Abfrageintervall (10–600 s, Standard 30 s) und Ereignisse senden. Alle weiteren Einstellungen stehen im Optionen-Dialog (*Konfigurieren*) in einem einklappbaren Abschnitt **Optionale Einstellungen**: CPU-Temperatur (experimentell, aus; sie fragt die Weboberfläche der Box ab), Anzahl aufbewahrter Backups (1–50, Standard 10). In der Karte stehen sie unter *Einstellungen → Optionen → Optionale Einstellungen*. Experimentelles ist seit 0.5.1 immer aktiv und trägt das Badge „Experimentell“ (grüner Haken: funktioniert, rotes Kreuz: Problem); es gibt keinen Hauptschalter und kein `show_experimental` mehr, gespeicherte Werte werden ignoriert. Unter *Einstellungen* der Karte stehen außerdem Rückmeldung, Wunsch, die Liste der experimentellen Funktionen und „Meine smarte Welt“.
 
 ## Sicherheit
 
@@ -141,6 +148,24 @@ Abfrageintervall (10–600 s, Standard 30 s) und Ereignisse senden. Alle weitere
 - Alle Texte in der Karte werden maskiert, Farbwerte nur über eine Allowlist übernommen.
 - Host und HTTPS-Angabe werden nur Administratoren übermittelt; die Diagnose anonymisiert Zugangsdaten und Adressen.
 - `read_only` blendet alle Bedienelemente aus.
+
+## Rückmeldung und Datenschutz
+
+- Rückmeldungen gehen an `https://feedback.meinesmartewelt.de/`. Gesendet wird **nur nach Deinem Klick** auf „Senden“ bzw. „Absenden“.
+- Der grüne Haken sendet Projekt, Version, Funktionsschlüssel und die Home-Assistant-Version. Das Fenster zeigt vorher genau diese Angaben.
+- Rotes Kreuz, „Rückmeldung geben“ und „Wunsch vorschlagen“ öffnen die Seite in einem Fenster. **Das Popup lädt erst nach einem Klick die Seite auf feedback.meinesmartewelt.de.** Dort kannst Du Text und Bilder hinzufügen.
+- Es werden keine Namen, Entitäts-IDs, Adressen oder Protokolle automatisch mitgeschickt.
+- Ob Du zu einer Funktion schon eine Rückmeldung gegeben hast, merkt sich Home Assistant in Deinen Benutzerdaten (`frontend/user_data`, Schlüssel `fritzbox_manager_feedback`), nur für die aktuelle Version.
+- Tickets und Hilfe: [meinesmartewelt.de/meine-tickets](https://meinesmartewelt.de/meine-tickets).
+
+## Rückmeldung und Datenschutz
+
+- Rückmeldungen gehen an `https://feedback.meinesmartewelt.de/`. Gesendet wird **nur nach Deinem Klick** auf „Senden“ bzw. „Absenden“.
+- Der grüne Haken sendet Projekt, Version, Funktionsschlüssel und die Home-Assistant-Version. Das Fenster zeigt vorher genau diese Angaben.
+- Rotes Kreuz, „Rückmeldung geben“ und „Wunsch vorschlagen“ öffnen die Seite in einem Fenster. **Das Popup lädt erst nach einem Klick die Seite auf feedback.meinesmartewelt.de.** Dort kannst Du Text und Bilder hinzufügen.
+- Es werden keine Namen, Entitäts-IDs, Adressen oder Protokolle automatisch mitgeschickt.
+- Ob Du zu einer Funktion schon eine Rückmeldung gegeben hast, merkt sich Home Assistant in Deinen Benutzerdaten (`frontend/user_data`, Schlüssel `fritzbox_manager_feedback`), nur für die aktuelle Version.
+- Tickets und Hilfe: [meinesmartewelt.de/meine-tickets](https://meinesmartewelt.de/meine-tickets).
 
 ## Bekannte Einschränkungen
 
@@ -164,7 +189,8 @@ Abfrageintervall (10–600 s, Standard 30 s) und Ereignisse senden. Alle weitere
 
 | Version | Änderungen |
 |---|---|
-| **0.5.0** | Erste öffentliche Version: Integration, Karte mit 6 Kategorien, Karteikarten der Übersicht einzeln ein-/ausschaltbar, Karten-Editor mit Akkordeon, Module-Popups, WLAN-Schalten, Versionsanzeige, Optionen in einklappbarem Abschnitt. Experimentell (aus): Backup, CPU-Temperatur. |
+| **0.5.1** | Experimentelles ist immer aktiv und nur gekennzeichnet: Hauptschalter, Schalter für das Backup und `show_experimental` entfallen (gespeicherte Werte werden ignoriert). Neu: Badge „Experimentell“ mit grünem Haken und rotem Kreuz (Rückmeldung nur nach Klick), Rückmeldung, Wunsch, Liste der experimentellen Funktionen und „Meine smarte Welt“ in den Einstellungen, Abo- und Linktree-Hinweis in den Dialogen, Schaltflächen und Abschnitt „Rückmeldung und Datenschutz“ in der README, Release-Workflow. |
+| **0.5.0** | Erste öffentliche Version: Integration, Karte mit 6 Kategorien, Karteikarten der Übersicht einzeln ein-/ausschaltbar, Karten-Editor mit Akkordeon, Module-Popups, WLAN-Schalten, Versionsanzeige, Optionen in einklappbarem Abschnitt. Experimentell: Backup (aktiv), CPU-Temperatur (Option, aus). |
 
 ## Datei-Integrität
 
@@ -172,12 +198,12 @@ Die `.py`-, `.js`- und `.yaml`-Dateien tragen den SHA256-Hash ab Zeile 2 in der 
 
 | Datei | SHA256 |
 |---|---|
-| `custom_components/fritzbox_manager/manifest.json` | `5236c419705c4d9b77cb1eb2ab6a97d3c208398096ada0de58968dc3e0b97fa6` |
-| `custom_components/fritzbox_manager/strings.json` | `cef404d0990ac21bba2f8d3282670023b71abaac4112b43274328f174b99ddea` |
+| `custom_components/fritzbox_manager/manifest.json` | `b0a788b2ff0725e824ee777bc2c172caa08c1ac47cdf869f5d654bef94a13689` |
+| `custom_components/fritzbox_manager/strings.json` | `e5de1417f21e19529e4d360f783fe6d7da09769e471ecf1a96e7a2f6c57fd576` |
 | `custom_components/fritzbox_manager/icons.json` | `b8b33129c6a6251f46d807f220e325b85d5923ec945e91a33b77a1f2f529ce0e` |
-| `custom_components/fritzbox_manager/translations/de.json` | `cef404d0990ac21bba2f8d3282670023b71abaac4112b43274328f174b99ddea` |
-| `custom_components/fritzbox_manager/translations/en.json` | `8e18df6cdf762fbb005e273e9a6db894624e6269b2b94443d29dbab73e699915` |
-| `custom_components/fritzbox_manager/translations/nl.json` | `7665e6a3f05d5fdf3a06ef452c557d49a6a23ce4a6494280b310574fbeb7d8f3` |
+| `custom_components/fritzbox_manager/translations/de.json` | `e5de1417f21e19529e4d360f783fe6d7da09769e471ecf1a96e7a2f6c57fd576` |
+| `custom_components/fritzbox_manager/translations/en.json` | `27a7ad90c13a640f45f9494c4a2ba875eef76baef38af57769466a41a714dc42` |
+| `custom_components/fritzbox_manager/translations/nl.json` | `a9341a82fe70863e0f8a90af88dcff28191f3a1dd7ef5b21272012c89fe4d29a` |
 | `hacs.json` | `360a813ce8c9ed6a42abd57d21c4b416646ffe3fe6777d8fd89145e9ef989a71` |
 
 ## Lizenz

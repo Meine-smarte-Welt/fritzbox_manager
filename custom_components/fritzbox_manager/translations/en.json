@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect FRITZ!Box",
-        "description": "Enter the address and credentials of your FRITZ!Box. The user needs the \"FRITZ!Box settings\" permission for switching to work. Leave the port empty to use the default.",
+        "description": "Enter the address and credentials of your FRITZ!Box. The user needs the \"FRITZ!Box settings\" permission for switching to work. Leave the port empty to use the default.\n\nLike this integration? Subscribe to the channel: {abo_url} · Support: {linktree_url}",
         "data": {
           "host": "Address (IP or fritz.box)",
           "port": "Port (optional)",
@@ -47,7 +47,7 @@
     "step": {
       "init": {
         "title": "FRITZ!Box Manager",
-        "description": "Installed version: {version}. {update_info}",
+        "description": "Installed version: {version}. {update_info}\n\nLike this integration? Subscribe to the channel: {abo_url} · Support: {linktree_url}",
         "data": {
           "scan_interval": "Polling interval (seconds)",
           "events_enabled": "Send Home Assistant events (internet down/up, new IP, firmware update)"
@@ -55,11 +55,9 @@
         "sections": {
           "optional": {
             "name": "Optional settings",
-            "description": "Experimental and rarely used features. They are unverified and off by default.",
+            "description": "Less frequently used features. CPU temperature and backup are experimental (untested); the backup is always available and usable only in the card.",
             "data": {
               "cpu_temperature": "Read CPU temperature (experimental, reads the box's web interface)",
-              "experimental_enabled": "Allow experimental features (unverified, master switch)",
-              "backup_enabled": "Experimental: backup of the FRITZ!Box settings (needs the master switch)",
               "backup_keep": "Backup: number of files to keep (older ones are deleted)"
             }
           }

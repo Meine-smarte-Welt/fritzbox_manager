@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): c23b3167b5edbcc78763ec8681ef5f18d8f7f7e8aca83d2bf22f624ecfda622c
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): ddc5219fbe5ad312d458683136c90024439da18c60a420f051088cab17726e0d
 """Konstanten der Integration FRITZ!Box Manager."""
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ DOMAIN: Final = "fritzbox_manager"
 
 # Version dieser Integration. MUSS mit manifest.json und CARD_VERSION in der
 # Karte (www/fritzbox-manager-card.js) identisch sein (Prüfung vor dem Release).
-VERSION: Final = "0.5.0"
+VERSION: Final = "0.5.1"
 GITHUB_REPO: Final = "Meine-smarte-Welt/fritzbox_manager"
 GITHUB_RELEASES_URL: Final = f"https://github.com/{GITHUB_REPO}/releases"
 MANUFACTURER: Final = "AVM"
@@ -39,21 +39,21 @@ DEFAULT_EVENTS_ENABLED: Final = True
 # Experimentell: nutzt die nicht öffentlich dokumentierte query.lua der Box.
 DEFAULT_CPU_TEMPERATURE: Final = False
 
-# --- Experimentelle Funktionen (ungeprüft, standardmäßig ausgeblendet) --------------
-# Hauptschalter: solange er aus ist, bleibt das Backend für alle Funktionen dieser
-# Registry still (keine Aktionen, keine Ereignisse). Jede Funktion hat zusätzlich
-# einen eigenen Schalter (Standard aus). Registry und Karte (EXPERIMENTAL) müssen
-# schlüsselgleich sein.
-CONF_EXPERIMENTAL_ENABLED: Final = "experimental_enabled"
-DEFAULT_EXPERIMENTAL_ENABLED: Final = False
-CONF_BACKUP_ENABLED: Final = "backup_enabled"
-DEFAULT_BACKUP_ENABLED: Final = False
+# --- Experimentelle Funktionen (ungeprüft, aber immer aktiv und gekennzeichnet) ---------
+# Seit 0.5.1 gibt es keinen Hauptschalter und keinen Schalter je Funktion mehr
+# (Regelwerk 12, Teil 0.5). Gespeicherte Werte früherer Versionen werden ignoriert.
+# Registry, Karte (EXPERIMENTAL) und EXPERIMENTELL.md müssen schlüsselgleich sein.
+LEGACY_EXPERIMENTAL_KEYS: Final = ("experimental_enabled", "backup_enabled")
+YOUTUBE_URL: Final = "https://www.youtube.com/@meinesmartewelt?sub_confirmation=1"
+LINKTREE_URL: Final = "https://meinesmartewelt.de/linktree"
 CONF_BACKUP_KEEP: Final = "backup_keep"
 DEFAULT_BACKUP_KEEP: Final = 10
 MIN_BACKUP_KEEP: Final = 1
 MAX_BACKUP_KEEP: Final = 50
 EXPERIMENTAL_FEATURES: Final = {
-    "backup": {"since": "0.5.0", "icon": "mdi:backup-restore", "option": CONF_BACKUP_ENABLED},
+    "backup": {"since": "0.5.0", "icon": "mdi:backup-restore"},
+    # Bleibt eine Option (Standard aus), weil sie die Weboberfläche der Box abfragt.
+    "cpu_temperature": {"since": "0.5.0", "icon": "mdi:thermometer", "option": CONF_CPU_TEMPERATURE},
 }
 
 # --- Backup der FRITZ!Box-Einstellungen --------------------------------------------
@@ -102,8 +102,6 @@ SETTABLE_OPTIONS: Final = (
     CONF_SCAN_INTERVAL,
     CONF_EVENTS_ENABLED,
     CONF_CPU_TEMPERATURE,
-    CONF_EXPERIMENTAL_ENABLED,
-    CONF_BACKUP_ENABLED,
     CONF_BACKUP_KEEP,
 )
 

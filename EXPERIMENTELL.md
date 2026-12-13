@@ -1,20 +1,13 @@
 # Experimentelle Funktionen – FRITZ!Box Manager
 
-Stand: Version 0.5.0 (erste öffentliche Version). Experimentelle Funktionen sind **standardmäßig aus**, ändern bei ausgeschaltetem Zustand nichts am Verhalten und sind **nicht an einer echten FRITZ!Box geprüft**.
-
-## So schaltest du sie ein
-
-1. *Einstellungen → Geräte & Dienste → FRITZ!Box Manager → Konfigurieren*: **Experimentelle Funktionen** (Hauptschalter) einschalten, dazu die einzelne Funktion (z. B. **Backup**).
-2. In der Karte (YAML oder grafischer Editor) `show_experimental: true` setzen. Erst dann erscheint im Einstellungs-Tab der Bereich *Experimentell*.
-
-Das Backend arbeitet nur, wenn Hauptschalter **und** Einzelschalter an sind; sonst verweigert es die Aktion mit einem Hinweis.
+Stand: Version 0.5.1. Experimentelle Funktionen sind **nicht an einer echten FRITZ!Box geprüft**, aber seit 0.5.1 **immer aktiv und sichtbar** (nur Administratoren und nur per Klick). Es gibt keinen Hauptschalter, keinen Schalter für das Backup und keine Karten-Option `show_experimental` mehr; gespeicherte Werte werden ignoriert. Jede Funktion trägt das Badge „Experimentell“ (grüner Haken: funktioniert, rotes Kreuz: Problem); nach einer Rückmeldung verschwindet es für diese Version. Die Liste steht in der Karte unter *Einstellungen*.
 
 ## Übersicht
 
 | Funktion | Seit | Schalter | Status |
 |---|---|---|---|
-| Backup der Box-Einstellungen | 0.5.0 | `backup_enabled` | experimentell, ungeprüft an echter Box |
-| CPU-Temperatur | 0.5.0 | Option „CPU-Temperatur“ (Abschnitt *Optionale Einstellungen*) | experimentell, liest über die Weboberfläche statt TR-064, ungeprüft in diesem Projekt; hängt nicht am Hauptschalter |
+| Backup der Box-Einstellungen (`backup`) | 0.5.0 | immer aktiv | experimentell, ungeprüft an echter Box |
+| CPU-Temperatur (`cpu_temperature`) | 0.5.0 | Option „CPU-Temperatur“ (Abschnitt *Optionale Einstellungen*, Standard aus, weil sie die Weboberfläche abfragt) | experimentell, liest über die Weboberfläche statt TR-064, ungeprüft in diesem Projekt |
 | WLAN im HTTP-Modus (Änderung, kein Schalter) | 0.5.0 | – | ungeprüft: tolerantere Abfrage und Rückfall auf die verschlüsselte TR-064-Schnittstelle |
 
 ## Backup
@@ -27,7 +20,7 @@ Das Backend arbeitet nur, wenn Hauptschalter **und** Einzelschalter an sind; son
 
 ### Testschritte (bitte an deiner Box durchführen)
 
-1. Schalter wie oben einschalten, Home Assistant ggf. neu laden, Browser mit Strg+F5.
+1. Version 0.5.1 installieren, Home Assistant neu starten, Browser mit Strg+F5.
 2. Benutzer der Integration: Recht **FRITZ!Box Einstellungen** vorhanden? Ist eine Zwei-Faktor-Bestätigung für Einstellungsänderungen aktiv, halte das Bestätigungsgerät bereit.
 3. Kennwort eintragen (die Box kann bestimmte Zeichen ablehnen; Fehlergründe siehe unten), *Backup jetzt erstellen*.
 4. Erwartet: Banner „Backup läuft …“, danach Meldung und ein Eintrag in der Liste; Datei im Ordner `fritzbox_manager_backups`. Ereignis `fritzbox_manager_backup_created`.
@@ -69,4 +62,4 @@ Die Backup-Funktion ist unverändert. Verlangt die Box für die Sicherung eine z
 
 ## Offene Frage
 
-Die CPU-Temperatur ist experimentell, hängt aber an einer eigenen Option und nicht am Hauptschalter. Soll sie in die Experimentell-Registry wechseln? Außerdem: Du hast geschrieben, dass das WLAN im HTTPS-Modus funktioniert und die CPU-Temperatur in *FRITZ!Box Netzwerk*. Soll die WLAN-Anzeige im HTTPS-Modus als „geprüft“ geführt werden?
+Die CPU-Temperatur steht seit 0.5.1 in der Experimentell-Registry (Badge in der Karte), die Option bleibt wegen der Abfrage der Weboberfläche bestehen. Bitte bestätigen oder korrigieren. Außerdem: Du hast geschrieben, dass das WLAN im HTTPS-Modus funktioniert und die CPU-Temperatur in *FRITZ!Box Netzwerk*. Soll die WLAN-Anzeige im HTTPS-Modus als „geprüft“ geführt werden?

@@ -1,6 +1,13 @@
 | [🇩🇪<br>**Deutsch**](README.md) | 🇬🇧<br>**English** | [🇳🇱<br>**Nederlands**](README.nl.md) |
 |:-:|:-:|:-:|
 
+[![Subscribe on YouTube](https://img.shields.io/badge/YouTube-Subscribe-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@meinesmartewelt?sub_confirmation=1)
+[![Facebook](https://img.shields.io/badge/Facebook-Follow-1877F2?logo=facebook&logoColor=white)](https://www.facebook.com/meinesmartewelt)
+[![Instagram](https://img.shields.io/badge/Instagram-Follow-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/meinesmartewelt)
+[![TikTok](https://img.shields.io/badge/TikTok-Follow-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@meinesmartewelt)
+[![Blog](https://img.shields.io/badge/Blog-Read-3b6642)](https://meinesmartewelt.de)
+[![Support](https://img.shields.io/badge/Support-Linktree-ed8c2a)](https://meinesmartewelt.de/linktree)
+
 ![FRITZ!Box Manager](docs/images/fritzbox_manager.webp)
 
 # FRITZ!Box Manager
@@ -16,7 +23,7 @@ Home Assistant integration with a dashboard card for your FRITZ!Box system data,
 ## Features
 
 - Overview (cards for Internet, Download, Upload, Wi-Fi, Box, data volume, DSL and quick access – **each card can be switched on or off individually**, e.g. DSL on fibre), Box (model, firmware, uptime, optional experimental CPU temperature), Internet (status, IPs, rates, traffic, DSL values), Wi-Fi (all networks, popup, switch on/off – admins only, two-click confirm for switching off), Modules (popups of the sibling cards), Settings (version + update hint, options, maintenance, event log).
-- **Backup (experimental, off by default):** trigger a backup of the FRITZ!Box settings and store it in the Home Assistant config folder – see [EXPERIMENTELL.md](EXPERIMENTELL.md) (German).
+- **Backup (experimental, but active):** trigger a backup of the FRITZ!Box settings and store it in the Home Assistant config folder – see [EXPERIMENTELL.md](EXPERIMENTELL.md) (German).
 - Entities: sensors, binary sensors, Wi-Fi switches, buttons (reboot, reconnect).
 - Languages: German, English, Dutch.
 
@@ -26,14 +33,14 @@ First public release.
 
 - **Cards individually switchable.** Every overview card has its own switch (`show_tile_*`). Without DSL (e.g. fibre) switch off *DSL line*; the DSL values then disappear from the *Internet* category too.
 - **Card editor as accordion.** Categories are collapsible sections in the editor; cards and modules sit in their category.
-- **Options grouped.** Optional settings (CPU temperature, experimental features, backup, backups to keep) are in a collapsible section in the options dialog and in the card (*Settings → Options*).
+- **Options grouped.** Optional settings (CPU temperature, backups to keep) are in a collapsible section in the options dialog and in the card (*Settings → Options*).
 - **Wi-Fi in HTTP mode** more tolerant: only the basic network data is mandatory; if the unencrypted query is refused, the encrypted interface (port 49443) is used once, also for switching. **Unverified on a real box**, cause unconfirmed. If it does not help, please report the reason shown under *Settings → Connection*.
-- **CPU temperature** (experimental, off) is read from the box's web interface like *FRITZ!Box Netzwerk*. **Backup** of box settings (experimental, off): see [EXPERIMENTELL.md](EXPERIMENTELL.md) (German).
+- **CPU temperature** (experimental, off) is read from the box's web interface like *FRITZ!Box Netzwerk*. **Backup** of box settings (experimental, active): see [EXPERIMENTELL.md](EXPERIMENTELL.md) (German).
 - Fibre models without DSL show "–" instead of zeros, and an empty Wi-Fi list names the reason.
 
 ## Screenshots
 
-All images show **test data** (no real FRITZ!Box). The *Experimental* section and the card editor are not shown.
+All images show **test data** (no real FRITZ!Box). The "Experimentell" badges and the card editor are not shown.
 
 | Overview | Wi-Fi popup |
 |:-:|:-:|
@@ -76,11 +83,11 @@ Keys: `show_tile_internet`, `show_tile_download`, `show_tile_upload`, `show_tile
 
 ### Card editor
 
-In the visual editor the categories are grouped as **collapsible sections (accordion)**: *Overview* (with its cards), *Box*, *Internet*, *Wi-Fi*, *Modules* (with the modules) and *Settings*, followed by *Darstellung* (appearance), *Bearbeiten* (editing), *Experimentell* and *Farben* (colors). The editor labels are German.
+In the visual editor the categories are grouped as **collapsible sections (accordion)**: *Overview* (with its cards), *Box*, *Internet*, *Wi-Fi*, *Modules* (with the modules) and *Settings*, followed by *Darstellung* (appearance), *Bearbeiten* (editing) and *Farben* (colors). The editor labels are German.
 
 ## Services and events
 
-Services (admin only): `fritzbox_manager.set_wlan`, `reconnect`, `reboot`, `check_for_update`, `create_backup` (experimental). Events: `fritzbox_manager_internet_offline`, `_internet_online`, `_ip_changed`, `_update_available`, `_backup_created`.
+Services (admin only): `fritzbox_manager.set_wlan`, `reconnect`, `reboot`, `check_for_update`, `create_backup` (experimental, active). Events: `fritzbox_manager_internet_offline`, `_internet_online`, `_ip_changed`, `_update_available`, `_backup_created`.
 
 ## Version display
 
@@ -89,6 +96,15 @@ The version is shown in the card settings, in the card editor and in the options
 ## Security
 
 Write actions are admin-only and validated in the backend; risky actions need two clicks; all card text is escaped; colours are allow-listed; `read_only` hides all controls.
+
+## Feedback and privacy
+
+- Feedback goes to `https://feedback.meinesmartewelt.de/`. Something is sent **only after you click** "Send" or "Submit".
+- The green check mark sends the project, version, feature key and the Home Assistant version. The window shows exactly these details beforehand.
+- The red cross, "Give feedback" and "Suggest a wish" open the page in a window. **The popup only loads feedback.meinesmartewelt.de after a click.** There you can add text and images.
+- No names, entity IDs, addresses or logs are sent automatically.
+- Whether you already gave feedback on a feature is remembered by Home Assistant in your user data (`frontend/user_data`, key `fritzbox_manager_feedback`), for the current version only.
+- Tickets and help: [meinesmartewelt.de/meine-tickets](https://meinesmartewelt.de/meine-tickets).
 
 ## Known limitations
 
@@ -104,7 +120,8 @@ Write actions are admin-only and validated in the backend; risky actions need tw
 
 | Version | Changes |
 |---|---|
-| **0.5.0** | First public release: integration, card with 6 categories, overview cards individually switchable, card editor with accordion, module popups, Wi-Fi switching, version display, options in a collapsible section. Experimental (off): backup, CPU temperature. |
+| **0.5.1** | Experimental features are always active and only marked: the master switch, the backup switch and `show_experimental` are gone (stored values are ignored). New: "Experimentell" badge with green check mark and red cross (feedback only after a click), feedback, wishes, list of experimental features and "Meine smarte Welt" in the settings, subscribe and Linktree hint in the dialogs, buttons and "Feedback and privacy" section in the README, release workflow. |
+| **0.5.0** | First public release: integration, card with 6 categories, overview cards individually switchable, card editor with accordion, module popups, Wi-Fi switching, version display, options in a collapsible section. Experimental: backup (active), CPU temperature (option, off). |
 
 ## File integrity
 
@@ -112,12 +129,12 @@ Write actions are admin-only and validated in the backend; risky actions need tw
 
 | File | SHA256 |
 |---|---|
-| `custom_components/fritzbox_manager/manifest.json` | `5236c419705c4d9b77cb1eb2ab6a97d3c208398096ada0de58968dc3e0b97fa6` |
-| `custom_components/fritzbox_manager/strings.json` | `cef404d0990ac21bba2f8d3282670023b71abaac4112b43274328f174b99ddea` |
+| `custom_components/fritzbox_manager/manifest.json` | `b0a788b2ff0725e824ee777bc2c172caa08c1ac47cdf869f5d654bef94a13689` |
+| `custom_components/fritzbox_manager/strings.json` | `e5de1417f21e19529e4d360f783fe6d7da09769e471ecf1a96e7a2f6c57fd576` |
 | `custom_components/fritzbox_manager/icons.json` | `b8b33129c6a6251f46d807f220e325b85d5923ec945e91a33b77a1f2f529ce0e` |
-| `custom_components/fritzbox_manager/translations/de.json` | `cef404d0990ac21bba2f8d3282670023b71abaac4112b43274328f174b99ddea` |
-| `custom_components/fritzbox_manager/translations/en.json` | `8e18df6cdf762fbb005e273e9a6db894624e6269b2b94443d29dbab73e699915` |
-| `custom_components/fritzbox_manager/translations/nl.json` | `7665e6a3f05d5fdf3a06ef452c557d49a6a23ce4a6494280b310574fbeb7d8f3` |
+| `custom_components/fritzbox_manager/translations/de.json` | `e5de1417f21e19529e4d360f783fe6d7da09769e471ecf1a96e7a2f6c57fd576` |
+| `custom_components/fritzbox_manager/translations/en.json` | `27a7ad90c13a640f45f9494c4a2ba875eef76baef38af57769466a41a714dc42` |
+| `custom_components/fritzbox_manager/translations/nl.json` | `a9341a82fe70863e0f8a90af88dcff28191f3a1dd7ef5b21272012c89fe4d29a` |
 | `hacs.json` | `360a813ce8c9ed6a42abd57d21c4b416646ffe3fe6777d8fd89145e9ef989a71` |
 
 ## License

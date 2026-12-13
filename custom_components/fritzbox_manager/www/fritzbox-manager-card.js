@@ -1,4 +1,4 @@
-// SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 91496a97999efaa1b3af3d74868a972c334e951f035ee6a9fd9fa2b4df4295a3
+// SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 2752793e1fa6088b26566557425a1f3f08eed38785b52da91979c273c85fe7d1
 /**
  * FRITZ!Box Manager Card
  *
@@ -10,7 +10,7 @@
  * Aufbau nach dem Design-Master von "Meine smarte Welt".
  */
 
-const CARD_VERSION = "0.5.0";
+const CARD_VERSION = "0.5.1";
 const DOMAIN = "fritzbox_manager";
 const WS_SUBSCRIBE = "fritzbox_manager/subscribe";
 const WS_ACTION = "fritzbox_manager/action";
@@ -34,13 +34,343 @@ const CATEGORY_ICON_COLOR_KEYS = Object.fromEntries(TAB_ORDER.map((k) => [k, `co
 // DSL-Werte zusätzlich in der Kategorie "Internet" aus (z. B. bei Glasfaser).
 const TILE_ORDER = ["internet", "download", "upload", "wifi", "box", "traffic", "dsl", "quick"];
 
-// --- Experimentelle Funktionen (ungeprüft, standardmäßig ausgeblendet) -----------
-// Registry schlüsselgleich zu EXPERIMENTAL_FEATURES in const.py. Solange show_experimental
-// aus ist, erscheint von diesen Funktionen nichts in der Karte. "option" ist der eigene
-// Schalter (Standard aus) in den Optionen der Integration.
-const EXPERIMENTAL = {
-  backup: { since: "0.5.0", icon: "mdi:backup-restore", option: "backup_enabled", label: "x_backup" },
+// --- Rückmeldung, experimentelle Funktionen und „Meine smarte Welt“ (seit 0.5.1) ------
+/* Rückmeldeknöpfe für die Karten von „Meine smarte Welt“ – übernommen aus der Vorlage
+   14_Vorlage-Rueckmeldung-Karte.md (Content System 4.6.0), in die Karte eingefügt (ohne export).
+   Ergänzt nach Regelwerk 12, Teil 0.11 und 0.13:
+   - Texte für alle Projektsprachen (nl, fr, es, sr, sr-Latn), Sprach-Tag wird nicht blind gekürzt,
+   - YouTube-Link mit ?sub_confirmation=1 und „Unterstützen“ (Linktree),
+   - Haken: onSent nach erfolgreichem Senden; Kreuz: onSent, wenn die Feedback-Seite nach dem
+     Absenden ein zweites Mal lädt (die Seite läuft ohne Skripte, so wie in FRITZ!Box Netzwerk),
+   - onClosed beim Schließen des Fensters, Liste mit Vermerk „Rückmeldung gegeben“.
+   Gesendet wird nur nach einem Klick auf „Senden“ bzw. „Absenden“; keine Namen, IDs, Adressen. */
+const MSW_ZIEL = 'https://feedback.meinesmartewelt.de/';
+const MSW_TICKETS = 'https://meinesmartewelt.de/meine-tickets';
+const MSW_UNTERSTUETZEN = 'https://meinesmartewelt.de/linktree';
+// Symbole aus Home Assistant (Material Design Icons). Für TikTok gibt es dort keines, deshalb die Note.
+const MSW_KANAELE = [
+  ['YouTube', 'mdi:youtube', 'https://www.youtube.com/@meinesmartewelt?sub_confirmation=1'],
+  ['Facebook', 'mdi:facebook', 'https://www.facebook.com/meinesmartewelt'],
+  ['Instagram', 'mdi:instagram', 'https://www.instagram.com/meinesmartewelt'],
+  ['TikTok', 'mdi:music-note', 'https://www.tiktok.com/@meinesmartewelt'],
+  ['GitHub', 'mdi:github', 'https://github.com/meine-smarte-welt'],
+  ['Blog', 'mdi:web', 'https://meinesmartewelt.de']];
+const MSW_TEXTE = {
+  de: {neu: 'Neu', experimentell: 'Experimentell', ok: 'Funktioniert bei mir', fehler: 'Fehler melden',
+    okTitel: 'Funktion als getestet melden?', fehlerTitel: 'Fehler melden', wunschTitel: 'Dein Wunsch', meldungTitel: 'Deine Rückmeldung',
+    gesendet: 'Das wird an meinesmartewelt.de gesendet:',
+    senden: 'Senden', abbrechen: 'Abbrechen', schliessen: 'Schließen', danke: 'Danke, angekommen.',
+    weg: 'Senden nicht möglich.', formular: 'Im Browser öffnen', rueck: 'Rückmeldung geben', wunsch: 'Wunsch vorschlagen',
+    hilfe: 'Individuelle Hilfe: meine Tickets', folgen: 'Folgen unterstützt meine Arbeit.', unterstuetzen: 'Unterstützen',
+    liste: 'Experimentelle Funktionen', bitte: 'Mit der Maus über „Experimentell“ fahren (am Handy antippen): ✓ funktioniert, ✕ Fehler.',
+    keine: 'Aktuell gibt es keine experimentellen Funktionen.', gegeben: 'Rückmeldung gegeben'},
+  en: {neu: 'New', experimentell: 'Experimental', ok: 'Works for me', fehler: 'Report a problem',
+    okTitel: 'Report this feature as tested?', fehlerTitel: 'What happened?', wunschTitel: 'Your wish', meldungTitel: 'Your feedback',
+    gesendet: 'This will be sent to meinesmartewelt.de:',
+    senden: 'Send', abbrechen: 'Cancel', schliessen: 'Close', danke: 'Thank you, received.',
+    weg: 'Could not send.', formular: 'Open in browser', rueck: 'Give feedback', wunsch: 'Request a feature',
+    hilfe: 'Individual help: my tickets', folgen: 'Following supports my work.', unterstuetzen: 'Support',
+    liste: 'Experimental features', bitte: 'Hover over “Experimental” (tap on a phone): ✓ works, ✕ problem.',
+    keine: 'There are no experimental features at the moment.', gegeben: 'Feedback given'},
+  nl: {neu: 'Nieuw', experimentell: 'Experimenteel', ok: 'Werkt bij mij', fehler: 'Probleem melden',
+    okTitel: 'Functie als getest melden?', fehlerTitel: 'Probleem melden', wunschTitel: 'Jouw wens', meldungTitel: 'Jouw feedback',
+    gesendet: 'Dit wordt naar meinesmartewelt.de gestuurd:',
+    senden: 'Versturen', abbrechen: 'Annuleren', schliessen: 'Sluiten', danke: 'Bedankt, ontvangen.',
+    weg: 'Versturen niet mogelijk.', formular: 'In browser openen', rueck: 'Feedback geven', wunsch: 'Wens voorstellen',
+    hilfe: 'Persoonlijke hulp: mijn tickets', folgen: 'Volgen steunt mijn werk.', unterstuetzen: 'Steunen',
+    liste: 'Experimentele functies', bitte: 'Beweeg de muis over „Experimenteel” (op de telefoon tikken): ✓ werkt, ✕ probleem.',
+    keine: 'Er zijn momenteel geen experimentele functies.', gegeben: 'Feedback gegeven'},
+  fr: {neu: 'Nouveau', experimentell: 'Expérimental', ok: 'Ça marche chez moi', fehler: 'Signaler un problème',
+    okTitel: 'Signaler cette fonction comme testée ?', fehlerTitel: 'Signaler un problème', wunschTitel: 'Ton souhait', meldungTitel: 'Ton retour',
+    gesendet: 'Ceci sera envoyé à meinesmartewelt.de :',
+    senden: 'Envoyer', abbrechen: 'Annuler', schliessen: 'Fermer', danke: 'Merci, bien reçu.',
+    weg: 'Envoi impossible.', formular: 'Ouvrir dans le navigateur', rueck: 'Donner un retour', wunsch: 'Proposer une idée',
+    hilfe: 'Aide individuelle : mes tickets', folgen: 'Me suivre soutient mon travail.', unterstuetzen: 'Soutenir',
+    liste: 'Fonctions expérimentales', bitte: 'Survole « Expérimental » avec la souris (touche sur mobile) : ✓ fonctionne, ✕ problème.',
+    keine: 'Il n’y a actuellement aucune fonction expérimentale.', gegeben: 'Retour envoyé'},
+  es: {neu: 'Nuevo', experimentell: 'Experimental', ok: 'Me funciona', fehler: 'Informar de un problema',
+    okTitel: '¿Marcar esta función como probada?', fehlerTitel: 'Informar de un problema', wunschTitel: 'Tu deseo', meldungTitel: 'Tu opinión',
+    gesendet: 'Esto se enviará a meinesmartewelt.de:',
+    senden: 'Enviar', abbrechen: 'Cancelar', schliessen: 'Cerrar', danke: 'Gracias, recibido.',
+    weg: 'No se pudo enviar.', formular: 'Abrir en el navegador', rueck: 'Dar tu opinión', wunsch: 'Proponer una idea',
+    hilfe: 'Ayuda individual: mis tickets', folgen: 'Seguirme apoya mi trabajo.', unterstuetzen: 'Apoyar',
+    liste: 'Funciones experimentales', bitte: 'Pasa el ratón sobre «Experimental» (en el móvil, tócalo): ✓ funciona, ✕ problema.',
+    keine: 'Actualmente no hay funciones experimentales.', gegeben: 'Opinión enviada'},
+  sr: {neu: 'Ново', experimentell: 'Експериментално', ok: 'Ради код мене', fehler: 'Пријави грешку',
+    okTitel: 'Пријавити функцију као тестирану?', fehlerTitel: 'Пријави грешку', wunschTitel: 'Ваша жеља', meldungTitel: 'Ваше мишљење',
+    gesendet: 'Ово ће бити послато на meinesmartewelt.de:',
+    senden: 'Пошаљи', abbrechen: 'Откажи', schliessen: 'Затвори', danke: 'Хвала, примљено.',
+    weg: 'Слање није могуће.', formular: 'Отвори у прегледачу', rueck: 'Пошаљи мишљење', wunsch: 'Предложи жељу',
+    hilfe: 'Индивидуална помоћ: моји тикети', folgen: 'Праћење подржава мој рад.', unterstuetzen: 'Подржи',
+    liste: 'Експерименталне функције', bitte: 'Пређите мишем преко „Експериментално” (на телефону додирните): ✓ ради, ✕ грешка.',
+    keine: 'Тренутно нема експерименталних функција.', gegeben: 'Мишљење послато'},
+  'sr-Latn': {neu: 'Novo', experimentell: 'Eksperimentalno', ok: 'Radi kod mene', fehler: 'Prijavi grešku',
+    okTitel: 'Prijaviti funkciju kao testiranu?', fehlerTitel: 'Prijavi grešku', wunschTitel: 'Vaša želja', meldungTitel: 'Vaše mišljenje',
+    gesendet: 'Ovo će biti poslato na meinesmartewelt.de:',
+    senden: 'Pošalji', abbrechen: 'Otkaži', schliessen: 'Zatvori', danke: 'Hvala, primljeno.',
+    weg: 'Slanje nije moguće.', formular: 'Otvori u pregledaču', rueck: 'Pošalji mišljenje', wunsch: 'Predloži želju',
+    hilfe: 'Individualna pomoć: moji tiketi', folgen: 'Praćenje podržava moj rad.', unterstuetzen: 'Podrži',
+    liste: 'Eksperimentalne funkcije', bitte: 'Pređite mišem preko „Eksperimentalno” (na telefonu dodirnite): ✓ radi, ✕ greška.',
+    keine: 'Trenutno nema eksperimentalnih funkcija.', gegeben: 'Mišljenje poslato'}};
+// Sprache wie in der Karte: sr-Latn bleibt sr-Latn (nicht blind kürzen), sonst Sprachteil, Rückfall Englisch.
+const mswSprache = hass => {
+  const l = String(hass?.language || '');
+  if (/^sr\b/i.test(l)) return /latn/i.test(l) ? 'sr-Latn' : 'sr';
+  return ['de', 'nl', 'fr', 'es'].find(x => l.startsWith(x)) || 'en';
 };
+const mswText = hass => MSW_TEXTE[mswSprache(hass)];
+
+const MSW_STIL = `
+.msw-marke{display:inline-flex;position:relative;align-items:center;justify-content:center;min-width:96px;min-height:24px;white-space:nowrap}
+.msw-badge{font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;background:#ed8c2a;color:#1a231c}
+.msw-badge.neu{background:#3b6642;color:#fff}
+.msw-knopf{width:24px;height:24px;border-radius:50%;border:1px solid currentColor;background:transparent;cursor:pointer;font-weight:700;line-height:1;padding:0}
+.msw-knopf.ja{color:var(--success-color,#2e7d32);left:calc(50% - 28px)}.msw-knopf.nein{color:var(--error-color,#c62828);left:calc(50% + 4px)}
+.msw-marke>.msw-badge{cursor:pointer}
+.msw-marke>.msw-knopf{position:absolute;top:0;visibility:hidden}
+.msw-marke.offen>.msw-knopf,.msw-marke:has(>:focus-visible)>.msw-knopf{visibility:visible}
+.msw-marke.offen>.msw-badge,.msw-marke:has(>.msw-knopf:focus-visible)>.msw-badge{opacity:0}
+@media (hover:hover) and (pointer:fine){.msw-marke:hover>.msw-knopf{visibility:visible}.msw-marke:hover>.msw-badge{opacity:0;pointer-events:none}}
+.msw-liste{margin-top:12px;border:1px solid var(--divider-color,#ccc);border-radius:8px;padding:8px 12px;flex-basis:100%}
+.msw-liste summary{cursor:pointer;font-weight:700}
+.msw-liste h4{margin:12px 0 2px}
+.msw-zeile{display:flex;align-items:center;gap:8px;padding:4px 0}
+.msw-zeile>span:first-child{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+.msw-zeile small{opacity:.6}
+.msw-dialog{border:0;border-radius:12px;padding:20px;width:min(420px,92vw);background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);white-space:normal;font-weight:400}
+.msw-dialog::backdrop{background:rgba(0,0,0,.5)}
+.msw-fenster{box-sizing:border-box;width:min(660px,96vw);max-width:96vw;padding:12px}
+.msw-fenster iframe{display:block;width:100%;height:min(72vh,820px);border:1px solid var(--divider-color,#ccc);border-radius:8px;background:#fff}
+.msw-kopf{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-weight:700}
+.msw-welt{margin-top:12px;border:1px solid var(--divider-color,#ccc);border-radius:8px;padding:8px 12px;flex-basis:100%}
+.msw-welt summary{cursor:pointer;font-weight:700}
+.msw-welt p{margin:8px 0 0}
+.msw-welt a{display:inline-flex;align-items:center;gap:6px}
+.msw-welt ha-icon{--mdc-icon-size:20px}
+.msw-dialog pre{white-space:pre-wrap;font-size:12px;opacity:.8}
+.msw-reihe{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.msw-reihe>button,.msw-reihe>a{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--divider-color,#ccc);background:transparent;color:inherit;cursor:pointer;text-decoration:none}
+.msw-reihe>button.haupt{background:#3b6642;border-color:#3b6642;color:#fff}`;
+
+function mswEl(tag, attrs, ...kinder) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) k.startsWith('on') ? el.addEventListener(k.slice(2), v) : el.setAttribute(k, v);
+  el.append(...kinder.filter(x => x !== null && x !== undefined && x !== false));
+  return el;
+}
+
+const mswUmgebung = hass => hass?.config?.version ? 'Home Assistant ' + hass.config.version : '';
+const mswLink = (ziel, ...inhalt) => mswEl('a', {href: ziel, target: '_blank', rel: 'noopener noreferrer'}, ...inhalt);
+const mswSymbol = name => mswEl('ha-icon', {icon: name, 'aria-hidden': 'true'});
+
+function mswZeigen(huelle, dialog, info) {
+  dialog.addEventListener('cancel', () => setTimeout(() => dialog.remove()));
+  dialog.addEventListener('close', () => info?.onClosed?.());
+  // Klicks und Tasten bleiben im Fenster, damit Akkordeons darunter nicht umschalten.
+  for (const name of ['click', 'keydown']) dialog.addEventListener(name, e => e.stopPropagation());
+  huelle.append(dialog);
+  dialog.showModal();
+}
+
+/* Adresse der Feedback-Seite mit vorausgefüllten Feldern. */
+function mswAdresse(info, art) {
+  const de = String(info.hass?.language || '').startsWith('de');
+  return MSW_ZIEL + '?' + new URLSearchParams({popup: '1', lang: de ? 'de' : 'en', art, projekt: info.projekt,
+    version: info.version || '', funktion: info.funktion || '', umgebung: mswUmgebung(info.hass), quelle: 'karte'});
+}
+
+/* Rotes Kreuz, Rückmeldung und Wunsch: die Seite selbst in einem Fenster. */
+function mswFenster(huelle, info, art) {
+  const t = mswText(info.hass), adresse = mswAdresse(info, art);
+  const dialog = mswEl('dialog', {class: 'msw-dialog msw-fenster', 'aria-label': t[art + 'Titel']});
+  const zu = () => { dialog.close(); dialog.remove(); };
+  dialog.append(
+    mswEl('div', {class: 'msw-kopf'}, mswEl('span', {}, t[art + 'Titel']),
+      mswEl('div', {class: 'msw-reihe', style: 'margin:0'}, mswEl('button', {type: 'button', onclick: zu}, t.schliessen))),
+    mswEl('iframe', {src: adresse, title: t[art + 'Titel'], referrerpolicy: 'no-referrer',
+      sandbox: 'allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox'}),
+    mswEl('div', {class: 'msw-reihe'}, mswLink(adresse, t.formular), mswLink(MSW_TICKETS, t.hilfe)));
+  // 0.11: Erst das Absenden lädt die Seite ein zweites Mal. Abbrechen blendet nichts aus.
+  let ladungen = 0;
+  dialog.querySelector('iframe').addEventListener('load', () => {
+    if (art === 'fehler' && ++ladungen === 2) info.onSent?.(info.funktion);
+  });
+  mswZeigen(huelle, dialog, info);
+}
+
+/* Grüner Haken: kurze Rückfrage, was gesendet wird. */
+function mswBestaetigen(huelle, info) {
+  const t = mswText(info.hass);
+  const daten = {art: 'ok', projekt: info.projekt, version: info.version || '', funktion: info.funktion || '',
+    umgebung: mswUmgebung(info.hass), quelle: 'karte'};
+  const meldung = mswEl('p', {role: 'status'});
+  const dialog = mswEl('dialog', {class: 'msw-dialog'});
+  const zu = () => { dialog.close(); dialog.remove(); };
+  const senden = mswEl('button', {type: 'button', class: 'haupt', onclick: async () => {
+    senden.disabled = true;
+    try {
+      const r = await fetch(MSW_ZIEL, {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({...daten, text: ''}), credentials: 'omit', referrerPolicy: 'no-referrer'});
+      if (!r.ok) throw new Error(String(r.status));
+      info.onSent?.(info.funktion);
+      meldung.textContent = t.danke; senden.remove(); setTimeout(zu, 1500);
+    } catch (e) {
+      senden.disabled = false;
+      meldung.replaceChildren(t.weg + ' ', mswLink(mswAdresse(info, 'ok'), t.formular));
+    }
+  }}, t.senden);
+  const angaben = [daten.projekt, daten.version, daten.funktion, daten.umgebung].filter(Boolean).join('\n');
+  dialog.append(mswEl('h3', {}, t.okTitel), mswEl('p', {}, t.gesendet), mswEl('pre', {}, angaben), meldung,
+    mswEl('div', {class: 'msw-reihe'}, senden, mswEl('button', {type: 'button', onclick: zu}, t.abbrechen)));
+  mswZeigen(huelle, dialog, info);
+}
+
+function mswKnopf(huelle, info, art, klasse, zeichen, titel) {
+  return mswEl('button', {type: 'button', class: klasse, title: titel, 'aria-label': titel,
+    onclick: e => { e.stopPropagation(); e.preventDefault(); (art === 'ok' ? mswBestaetigen : mswFenster)(huelle, info, art); }}, zeichen);
+}
+
+function mswMarke(info) {
+  const t = mswText(info.hass), art = info.art === 'neu' ? 'neu' : 'experimentell';
+  const huelle = mswEl('span', {class: 'msw-marke'}, mswEl('style', {}, MSW_STIL), mswEl('span', {class: 'msw-badge ' + art}, t[art]));
+  huelle.append(mswKnopf(huelle, info, 'ok', 'msw-knopf ja', '✓', t.ok), mswKnopf(huelle, info, 'fehler', 'msw-knopf nein', '✕', t.fehler));
+  mswAufklappen(huelle);
+  return huelle;
+}
+
+/* Antippen und Tastatur: Aus dem Badge werden Haken und Kreuz. Gelauscht wird am ganzen Zeichen, weil manche
+   Handys „hover“ melden und der Klick dann neben dem Badge landet. */
+function mswAufklappen(huelle) {
+  const badge = huelle.querySelector('.msw-badge');
+  badge.setAttribute('role', 'button');
+  badge.setAttribute('tabindex', '0');
+  const auf = e => {
+    if (e.target.closest('.msw-knopf, dialog')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    huelle.getRootNode().querySelectorAll('.msw-marke.offen').forEach(x => x.classList.remove('offen'));
+    huelle.classList.add('offen');
+  };
+  huelle.addEventListener('click', auf);
+  huelle.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') auf(e); });
+  // Nur die Maus schließt beim Verlassen; nach dem Antippen bleiben Haken und Kreuz stehen.
+  huelle.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') huelle.classList.remove('offen'); });
+}
+
+/* Alle experimentellen Funktionen, nach Gruppen, für den Einstellungsbereich. Aufgeklappt.
+   info.gegeben (Set): Funktionen mit Rückmeldung in dieser Version bekommen den Vermerk (0.11). */
+function mswExperimentell(info) {
+  const t = mswText(info.hass), sprache = mswSprache(info.hass);
+  const wort = x => typeof x === 'string' ? x : x ? (x[sprache] || x.en || x.de) : '';
+  const alle = info.funktionen || [];
+  const bereich = mswEl('details', {class: 'msw-liste', open: ''},
+    mswEl('summary', {}, t.liste + ' (' + alle.length + ')'), mswEl('p', {}, alle.length ? t.bitte : t.keine));
+  const gruppen = new Map();
+  for (const f of alle) gruppen.set(wort(f.gruppe), [...(gruppen.get(wort(f.gruppe)) || []), f]);
+  for (const [name, liste] of gruppen) {
+    if (name) bereich.append(mswEl('h4', {}, name));
+    for (const f of liste) bereich.append(mswEl('div', {class: 'msw-zeile', 'data-key': f.key},
+      mswEl('span', {}, wort(f.label) || f.key, f.since ? mswEl('small', {}, ' ' + f.since) : null,
+        info.gegeben?.has(f.key) ? mswEl('small', {class: 'msw-gegeben'}, ' · ' + t.gegeben) : null),
+      mswMarke({...info, art: 'experimentell', funktion: f.key})));
+  }
+  bereich.addEventListener('click', e => e.stopPropagation());
+  return bereich;
+}
+
+/* Bereich „Meine smarte Welt“ für den Einstellungsbereich. */
+function mswKanal(info) {
+  const t = mswText(info.hass);
+  const bereich = mswEl('details', {class: 'msw-welt', open: ''}, mswEl('summary', {}, 'Meine smarte Welt'),
+    mswEl('p', {}, t.folgen),
+    mswEl('div', {class: 'msw-reihe'}, ...MSW_KANAELE.map(([name, symbol, ziel]) => mswLink(ziel, mswSymbol(symbol), name))),
+    mswEl('div', {class: 'msw-reihe'}, mswLink(MSW_TICKETS, mswSymbol('mdi:lifebuoy'), t.hilfe),
+      mswLink(MSW_UNTERSTUETZEN, mswSymbol('mdi:heart-outline'), t.unterstuetzen)));
+  bereich.addEventListener('click', e => e.stopPropagation());
+  return bereich;
+}
+
+function mswEinstellungen(info) {
+  const t = mswText(info.hass);
+  const huelle = mswEl('div', {class: 'msw-reihe'}, mswEl('style', {}, MSW_STIL));
+  huelle.append(mswKnopf(huelle, info, 'meldung', '', t.rueck, t.rueck), mswKnopf(huelle, info, 'wunsch', '', t.wunsch, t.wunsch));
+  if (info.funktionen) huelle.append(mswExperimentell(info));
+  huelle.append(mswKanal(info));
+  return huelle;
+}
+
+/* Anbindung an eine Karte. Die Karte setzt Plätze in ihr HTML:
+     <span class="msw-slot" data-msw="schluessel" data-msw-ort="ort"></span>   (Badge einer Funktion, nur bei Registry-Schlüsseln)
+     <div class="msw-slot" data-msw-ort="einstellungen"></div>                  (Rückmeldung, Wunsch, Liste, Meine smarte Welt)
+   und ruft nach jedem Zeichnen fuellen(wurzel) auf. cfg: {projekt, version, funktionen, neuZeichnen}. */
+function mswAnbindung(karte, cfg) {
+  const key = cfg.projekt + '_feedback';
+  const st = {els: new Map(), sig: '', shown: new Set(), pending: new Set(), loaded: false};
+  const info = extra => ({projekt: cfg.projekt, version: cfg.version, hass: karte._hass,
+    onSent: k => gesendet(k), onClosed: () => geschlossen(), ...extra});
+  const lesen = () => karte._hass?.callWS
+    ? karte._hass.callWS({type: 'frontend/get_user_data', key}).then(r => {
+        const v = r && r.value;
+        return v && v.version === cfg.version && Array.isArray(v.keys) ? v.keys.filter(k => typeof k === 'string') : [];
+      })
+    : Promise.resolve([]);
+  const gesendet = k => {
+    if (!k) return;
+    st.pending.add(k);
+    lesen().catch(() => []).then(keys => {
+      const alle = new Set([...keys, ...st.shown, ...st.pending]);
+      return karte._hass.callWS({type: 'frontend/set_user_data', key, value: {version: cfg.version, keys: [...alle]}});
+    }).catch(() => {});
+  };
+  // Erst nach dem Schließen des Fensters ausblenden (sonst verschwände das offene Fenster mit).
+  const geschlossen = () => {
+    st.pending.forEach(k => st.shown.add(k));
+    const neu = st.pending.size > 0;
+    st.pending.clear();
+    if (neu) setTimeout(() => cfg.neuZeichnen && cfg.neuZeichnen());
+  };
+  const bekannt = k => (cfg.funktionen || []).some(f => f.key === k);
+  return {
+    // Zeile mit Badge „Experimentell“; leer, wenn die Funktion nicht (mehr) experimentell ist oder schon eine Rückmeldung hat (0.11).
+    zeile(k, ort = '') {
+      if (!bekannt(k) || st.shown.has(k)) return '';
+      return `<span class="msw-slot" style="display:contents" data-msw="${k}" data-msw-ort="${ort}"></span>`;
+    },
+    einstellungen() { return '<div class="msw-slot" style="display:contents" data-msw-ort="einstellungen"></div>'; },
+    laden() {
+      if (st.loaded || !karte._hass?.callWS) return;
+      st.loaded = true;
+      lesen().then(keys => { if (keys.length) { keys.forEach(k => st.shown.add(k)); cfg.neuZeichnen && cfg.neuZeichnen(); } }).catch(() => {});
+    },
+    fuellen(wurzel) {
+      if (!wurzel || !karte._hass) return;
+      const sig = mswSprache(karte._hass) + '|' + [...st.shown].sort().join(',');
+      if (sig !== st.sig) {
+        for (const [id, el] of st.els) if (!el.querySelector('dialog[open]')) st.els.delete(id);
+        st.sig = sig;
+      }
+      wurzel.querySelectorAll('.msw-slot').forEach(slot => {
+        const k = slot.dataset.msw || '';
+        const id = (slot.dataset.mswOrt || '') + '|' + k;
+        let el = st.els.get(id);
+        if (!el) {
+          el = k ? mswMarke(info({art: 'experimentell', funktion: k}))
+                 : mswEinstellungen(info({funktionen: cfg.funktionen || [], gegeben: new Set(st.shown)}));
+          st.els.set(id, el);
+        }
+        if (slot.firstChild !== el || slot.childNodes.length !== 1) slot.replaceChildren(el);
+      });
+    },
+  };
+}
+
+// --- Experimentelle Funktionen (ungeprüft, aber immer aktiv und gekennzeichnet) -----------
+// Registry schlüsselgleich zu EXPERIMENTAL_FEATURES in const.py und EXPERIMENTELL.md.
+const MSW_PROJEKT = "fritzbox_manager";
+const EXPERIMENTAL = [
+  { key: "backup", since: "0.5.0", icon: "mdi:backup-restore", label: { de: "Backup der Einstellungen", en: "Settings backup", nl: "Back-up van instellingen" } },
+  { key: "cpu_temperature", since: "0.5.0", icon: "mdi:thermometer", label: { de: "CPU-Temperatur", en: "CPU temperature", nl: "CPU-temperatuur" } },
+];
 
 // --- Module: die Schwester-Integrationen, die als Popup eingebunden werden -------
 // detect() sucht die Entitäten über die Entitätsregistrierung (Plattform +
@@ -104,7 +434,6 @@ const CONFIG_DEFAULTS = {
   show_wifi: true,
   show_modules: true,
   show_settings: true,
-  show_experimental: false,
   show_tile_internet: true,
   show_tile_download: true,
   show_tile_upload: true,
@@ -165,12 +494,7 @@ const I18N = {
     mod_missing_text: "Die Karte „{name}“ ist in diesem Browser nicht geladen. Installiere die Integration über HACS und lade die Seite neu (Strg+F5).",
     mod_noentity_text: "Die Sensoren von „{name}“ wurden nicht automatisch gefunden. Trage sie in der Karten-Konfiguration unter „{key}“ ein.",
     mod_error_text: "Die Karte „{name}“ konnte nicht angezeigt werden.",
-    a_experimental: "Experimentell", x_badge: "Experimentell",
-    x_intro: "Diese Funktionen sind ungeprüft und können fehlschlagen. Vorhanden: {n}.",
-    x_master: "Experimentelle Funktionen zulassen", x_master_hint: "Hauptschalter. Solange er aus ist, tut die Integration dafür nichts: keine Aktionen, keine Ereignisse.",
-    x_master_off: "Schalte den Hauptschalter ein, dann erscheinen die experimentellen Funktionen.",
     x_backup: "Backup der Einstellungen",
-    bk_enable: "Backup aktivieren", bk_enable_hint: "Standardmäßig aus.",
     bk_intro: "Holt die Einstellungen der FRITZ!Box als verschlüsselte Datei und speichert sie im Konfigurationsordner von Home Assistant (Ordner „{folder}“). Ungeprüft: noch nicht an einer echten FRITZ!Box bestätigt.",
     bk_password: "Backup-Kennwort", bk_password_hint: "Schützt die Datei und wird nicht gespeichert. Ohne dieses Kennwort lässt sich das Backup nicht in die FRITZ!Box einspielen.",
     bk_create: "Backup jetzt erstellen", bk_need_pw: "Bitte ein Kennwort für das Backup eingeben.", bk_running: "Backup läuft …", bk_done: "Backup gespeichert",
@@ -220,12 +544,7 @@ const I18N = {
     mod_missing_text: "The card \"{name}\" is not loaded in this browser. Install the integration via HACS and reload the page (Ctrl+F5).",
     mod_noentity_text: "The sensors of \"{name}\" were not found automatically. Enter them in the card configuration under \"{key}\".",
     mod_error_text: "The card \"{name}\" could not be displayed.",
-    a_experimental: "Experimental", x_badge: "Experimental",
-    x_intro: "These features are unverified and may fail. Available: {n}.",
-    x_master: "Allow experimental features", x_master_hint: "Master switch. While it is off, the integration does nothing for them: no actions, no events.",
-    x_master_off: "Turn the master switch on and the experimental features appear.",
     x_backup: "Settings backup",
-    bk_enable: "Enable backup", bk_enable_hint: "Off by default.",
     bk_intro: "Fetches the FRITZ!Box settings as an encrypted file and stores it in the Home Assistant configuration folder (folder \"{folder}\"). Unverified: not yet confirmed on a real FRITZ!Box.",
     bk_password: "Backup password", bk_password_hint: "Protects the file and is not stored. Without this password the backup cannot be restored to the FRITZ!Box.",
     bk_create: "Create backup now", bk_need_pw: "Please enter a password for the backup.", bk_running: "Backup running …", bk_done: "Backup saved",
@@ -275,12 +594,7 @@ const I18N = {
     mod_missing_text: "De kaart \"{name}\" is in deze browser niet geladen. Installeer de integratie via HACS en laad de pagina opnieuw (Ctrl+F5).",
     mod_noentity_text: "De sensoren van \"{name}\" zijn niet automatisch gevonden. Vul ze in bij de kaartconfiguratie onder \"{key}\".",
     mod_error_text: "De kaart \"{name}\" kon niet worden weergegeven.",
-    a_experimental: "Experimenteel", x_badge: "Experimenteel",
-    x_intro: "Deze functies zijn niet getest en kunnen mislukken. Beschikbaar: {n}.",
-    x_master: "Experimentele functies toestaan", x_master_hint: "Hoofdschakelaar. Zolang die uit staat, doet de integratie hiervoor niets: geen acties, geen gebeurtenissen.",
-    x_master_off: "Zet de hoofdschakelaar aan, dan verschijnen de experimentele functies.",
     x_backup: "Back-up van instellingen",
-    bk_enable: "Back-up inschakelen", bk_enable_hint: "Standaard uit.",
     bk_intro: "Haalt de instellingen van de FRITZ!Box op als versleuteld bestand en slaat die op in de configuratiemap van Home Assistant (map \"{folder}\"). Ongetest: nog niet bevestigd op een echte FRITZ!Box.",
     bk_password: "Back-upwachtwoord", bk_password_hint: "Beschermt het bestand en wordt niet opgeslagen. Zonder dit wachtwoord kan de back-up niet in de FRITZ!Box worden teruggezet.",
     bk_create: "Nu back-up maken", bk_need_pw: "Voer een wachtwoord voor de back-up in.", bk_running: "Back-up bezig …", bk_done: "Back-up opgeslagen",
@@ -604,6 +918,10 @@ class FritzboxManagerCard extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this._config = null;
     this._hass = null;
+    this._msw = mswAnbindung(this, {
+      projekt: MSW_PROJEKT, version: CARD_VERSION, funktionen: EXPERIMENTAL,
+      neuZeichnen: () => { this._sig = null; this._render(); },
+    });
     this._snap = null;
     this._error = null;
     this._unsub = null;
@@ -683,6 +1001,7 @@ class FritzboxManagerCard extends HTMLElement {
     const first = !this._hass;
     this._hass = hass;
     if (!this._config) return;
+    this._msw.laden();
     if (first || !this._unsub) this._subscribe();
     if (this._modEl) this._modEl.hass = hass;
     // Home Assistant setzt hass bei JEDER Zustandsänderung neu. Neu zeichnen nur, wenn
@@ -937,7 +1256,7 @@ class FritzboxManagerCard extends HTMLElement {
       const value = Math.round(Number(el.value));
       if (Number.isFinite(value) && value >= 1 && value <= 50) this._act({ action: "set_option", option: "backup_keep", value });
       else this._showToast(this._t("banner_error"), true);
-    } else if (["events_enabled", "cpu_temperature", "experimental_enabled", "backup_enabled"].includes(el.dataset.opt)) {
+    } else if (["events_enabled", "cpu_temperature"].includes(el.dataset.opt)) {
       this._act({ action: "set_option", option: el.dataset.opt, value: !!el.checked });
     }
   }
@@ -983,6 +1302,7 @@ class FritzboxManagerCard extends HTMLElement {
     const fk = active && active.dataset ? active.dataset.fk : null;
     main.style.zoom = Number(this._config.zoom) > 0 ? String(this._config.zoom) : "1";
     main.innerHTML = this._html();
+    this._msw.fuellen(main);
     const pwInput = main.querySelector("[data-bkpw]");
     if (pwInput && this._bkPw) pwInput.value = this._bkPw;
     if (fk) {
@@ -1497,39 +1817,16 @@ class FritzboxManagerCard extends HTMLElement {
     return this._t(key, { version: p.version, wlan: p.wlan, option: p.option });
   }
 
-  /** Gruppe "Experimentell": Hauptschalter und je Funktion ein eigener Schalter (Standard aus). */
-  _experimentalHtml(canEdit, opts) {
-    const t = (k, p) => this._t(k, p);
-    const count = Object.keys(EXPERIMENTAL).length;
-    if (!count) return "";
-    const master = !!opts.experimental_enabled;
-    let body = `<p class="hint warn">${esc(t("x_intro", { n: count }))}</p>`;
-    if (canEdit) {
-      body += `<div class="field"><label for="o-xmaster">${esc(t("x_master"))}<div class="hint">${esc(t("x_master_hint"))}</div></label><input id="o-xmaster" type="checkbox" data-opt="experimental_enabled" data-fk="xmaster"${master ? " checked" : ""}></div>`;
-    } else {
-      body += this._line(t("x_master"), esc(t(master ? "c_yes" : "c_no"))) + `<p class="hint">${esc(t(this._config.read_only ? "o_readonly" : "o_admin"))}</p>`;
-    }
-    if (!master) body += `<p class="hint">${esc(t("x_master_off"))}</p>`;
-    let h = this._acc("experimental", "mdi:flask-outline", t("a_experimental"), body, { variant: "exp", open: !master, meta: this._pill("exp", String(count)) });
-    if (master) h += this._backupHtml(canEdit, opts);
-    return h;
-  }
-
   /** Backup der Box-Einstellungen (experimentell). */
   _backupHtml(canEdit, opts) {
     const t = (k, p) => this._t(k, p);
     const lang = this._lang();
     const na = t("na");
-    const on = !!opts.backup_enabled;
-    const meta = EXPERIMENTAL.backup;
-    let body = "";
-    if (canEdit) {
-      body += `<div class="field"><label for="o-bk">${esc(t("bk_enable"))}<div class="hint">${esc(t("bk_enable_hint"))}</div></label><input id="o-bk" type="checkbox" data-opt="backup_enabled" data-fk="bk"${on ? " checked" : ""}></div>`;
-    } else {
-      body += this._line(t("bk_enable"), esc(t(on ? "c_yes" : "c_no"))) + `<p class="hint">${esc(t(this._config.read_only ? "o_readonly" : "o_admin"))}</p>`;
-    }
+    const meta = EXPERIMENTAL[0];
+    let body = `<div class="exp-line">${this._msw.zeile("backup", "backup")}</div>`;
+    if (!canEdit) body += `<p class="hint">${esc(t(this._config.read_only ? "o_readonly" : "o_admin"))}</p>`;
     const backups = this._snap.backups;
-    if (on && backups) {
+    if (backups) {
       body += `<p class="hint">${esc(t("bk_intro", { folder: backups.folder }))}</p>`;
       const busy = this._busy.has("create_backup") || (this._snap.jobs || []).includes("backup");
       if (canEdit) {
@@ -1552,7 +1849,7 @@ class FritzboxManagerCard extends HTMLElement {
       }
       body += `<h4 style="margin:12px 0 4px;font-size:.9rem">${esc(t("bk_list"))}</h4>${list}<p class="hint">${esc(t("bk_restore_hint"))}</p>`;
     }
-    return this._acc("exp_backup", meta.icon, t(meta.label), body, { variant: "exp", open: true, meta: this._pill("exp", t("x_badge")) });
+    return this._acc("exp_backup", meta.icon, t("x_backup"), body, { variant: "exp", open: false });
   }
 
   _settingsHtml() {
@@ -1605,13 +1902,13 @@ class FritzboxManagerCard extends HTMLElement {
           "options_optional",
           "mdi:tune-variant",
           t("a_options_optional"),
-          `<div class="field"><label for="o-cpu">${esc(t("o_cpu"))}<div class="hint">${esc(t("o_cpu_hint"))}</div></label><input id="o-cpu" type="checkbox" data-opt="cpu_temperature" data-fk="cpu"${opts.cpu_temperature ? " checked" : ""}></div>`
+          `<div class="exp-line">${this._msw.zeile("cpu_temperature", "cpu")}</div><div class="field"><label for="o-cpu">${esc(t("o_cpu"))}<div class="hint">${esc(t("o_cpu_hint"))}</div></label><input id="o-cpu" type="checkbox" data-opt="cpu_temperature" data-fk="cpu"${opts.cpu_temperature ? " checked" : ""}></div>`
         );
     } else {
       optBody =
         this._line(t("o_scan"), esc(opts.scan_interval)) +
         this._line(t("o_events"), esc(t(opts.events_enabled ? "c_yes" : "c_no"))) +
-        this._acc("options_optional", "mdi:tune-variant", t("a_options_optional"), this._line(t("o_cpu"), esc(t(opts.cpu_temperature ? "c_yes" : "c_no")))) +
+        this._acc("options_optional", "mdi:tune-variant", t("a_options_optional"), `<div class="exp-line">${this._msw.zeile("cpu_temperature", "cpu")}</div>` + this._line(t("o_cpu"), esc(t(opts.cpu_temperature ? "c_yes" : "c_no")))) +
         `<p class="hint">${esc(t(this._config.read_only ? "o_readonly" : "o_admin"))}</p>`;
     }
     h += this._acc("options", "mdi:tune", t("a_options"), optBody);
@@ -1629,8 +1926,8 @@ class FritzboxManagerCard extends HTMLElement {
     }
     h += this._acc("maintenance", "mdi:wrench", t("a_maintenance"), maint, { variant: "danger" });
 
-    // 4b. Experimentell (nur wenn show_experimental in der Karte an ist)
-    if (this._config.show_experimental === true) h += this._experimentalHtml(canEdit, opts);
+    // 4b. Backup (experimentell, aber aktiv; Badge mit Rückmeldung im Akkordeon)
+    h += this._backupHtml(canEdit, opts);
 
     // 5. Ereignisse seit dem Start
     const events = snap.events || [];
@@ -1646,13 +1943,13 @@ class FritzboxManagerCard extends HTMLElement {
       if (canEdit) evBody += `<div class="actions"><button class="btn small" data-act="clear_events"><ha-icon icon="mdi:delete-sweep"></ha-icon>${esc(t("ev_clear"))}</button></div>`;
     }
     h += this._acc("events", "mdi:history", t("a_events"), evBody, { meta: String(events.length) });
+    h += this._msw.einstellungen();
     return h;
   }
 }
 
 // --- Karten-Editor --------------------------------------------------------------
 const EDITOR_LABELS = {
-  show_experimental: "Experimentelle Funktionen anzeigen (ungeprüft)",
   title: "Titel (leer = keine Überschrift)",
   show_title: "Titel anzeigen",
   entry_id: "Eintrags-ID (nur bei mehreren FRITZ!Boxen)",
@@ -1685,7 +1982,6 @@ const EDITOR_LABELS = {
 const EDITOR_HELPERS = {
   show_tile_dsl: "Blendet die DSL-Werte auch in der Kategorie „Internet“ aus. Sinnvoll bei Glasfaser oder Kabel, wo es keine DSL-Werte gibt.",
   show_tile_quick: "Die Schaltflächen für die Module (Anrufe, Netzwerk, Ereignisse). Welche Module es gibt, stellst du unter „Module“ ein.",
-  show_experimental: "Blendet ungeprüfte Funktionen in den Einstellungen ein (aktuell: Backup der Einstellungen). Zusätzlich muss in den Optionen der Integration der Hauptschalter eingeschaltet werden.",
 };
 const EDITOR_COLOR_LABELS = {
   tab_active: "Aktiver Tab", success: "Erfolg (grün)", warning: "Warnung (orange)", error: "Fehler (rot)", info: "Info (blau)",
@@ -1801,13 +2097,6 @@ class FritzboxManagerCardEditor extends HTMLElement {
         type: "expandable", name: "", title: "Bearbeiten", icon: "mdi:pencil-lock", flatten: true,
         schema: [{ name: "read_only", selector: { boolean: {} } }],
       },
-      // Experimentell: am Ende der Gruppen, nur wenn es experimentelle Funktionen gibt.
-      ...(Object.keys(EXPERIMENTAL).length
-        ? [{
-            type: "expandable", name: "", title: `Experimentell (${Object.keys(EXPERIMENTAL).length})`, icon: "mdi:flask-outline", flatten: true,
-            schema: [{ name: "show_experimental", selector: { boolean: {} } }],
-          }]
-        : []),
     ];
   }
 

@@ -1,6 +1,13 @@
 | [🇩🇪<br>**Deutsch**](README.md) | [🇬🇧<br>**English**](README.en.md) | 🇳🇱<br>**Nederlands** |
 |:-:|:-:|:-:|
 
+[![Abonneren op YouTube](https://img.shields.io/badge/YouTube-Abonneren-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@meinesmartewelt?sub_confirmation=1)
+[![Facebook](https://img.shields.io/badge/Facebook-Volgen-1877F2?logo=facebook&logoColor=white)](https://www.facebook.com/meinesmartewelt)
+[![Instagram](https://img.shields.io/badge/Instagram-Volgen-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/meinesmartewelt)
+[![TikTok](https://img.shields.io/badge/TikTok-Volgen-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@meinesmartewelt)
+[![Blog](https://img.shields.io/badge/Blog-Lezen-3b6642)](https://meinesmartewelt.de)
+[![Steunen](https://img.shields.io/badge/Steunen-Linktree-ed8c2a)](https://meinesmartewelt.de/linktree)
+
 ![FRITZ!Box Manager](docs/images/fritzbox_manager.webp)
 
 # FRITZ!Box Manager
@@ -16,7 +23,7 @@ Home Assistant-integratie met dashboardkaart voor de systeemgegevens van je FRIT
 ## Functies
 
 - Overzicht (kaartjes voor Internet, Download, Upload, Wifi, Box, dataverkeer, DSL en snelle toegang – **elk kaartje is apart in of uit te schakelen**, bijv. DSL bij glasvezel), Box (model, firmware, uptime, optioneel experimentele CPU-temperatuur), Internet (status, IP's, snelheden, dataverkeer, DSL-waarden), Wifi (alle netwerken, popup, in-/uitschakelen – alleen beheerders, uitschakelen met bevestiging in twee klikken), Modules (popups van de zusterkaarten), Instellingen (versie + updatemelding, opties, onderhoud, gebeurtenissenlogboek).
-- **Back-up (experimenteel, standaard uit):** een back-up van de FRITZ!Box-instellingen starten en opslaan in de Home Assistant-configuratiemap – zie [EXPERIMENTELL.md](EXPERIMENTELL.md) (Duits).
+- **Back-up (experimenteel, maar actief):** een back-up van de FRITZ!Box-instellingen starten en opslaan in de Home Assistant-configuratiemap – zie [EXPERIMENTELL.md](EXPERIMENTELL.md) (Duits).
 - Entiteiten: sensoren, binaire sensoren, wifi-schakelaars, knoppen (herstart, opnieuw verbinden).
 - Talen: Duits, Engels, Nederlands.
 
@@ -26,14 +33,14 @@ Eerste openbare versie.
 
 - **Kaartjes apart schakelbaar.** Elk kaartje van het overzicht heeft een eigen schakelaar (`show_tile_*`). Zonder DSL (bijv. glasvezel) schakel je *DSL-lijn* uit; de DSL-waarden verdwijnen dan ook uit de categorie *Internet*.
 - **Kaarteditor als accordeon.** Categorieën zijn inklapbare onderdelen in de editor; kaartjes en modules staan in hun categorie.
-- **Opties gebundeld.** Optionele instellingen (CPU-temperatuur, experimentele functies, back-up, aantal back-ups) staan in een inklapbaar onderdeel in het optiesdialoogvenster en in de kaart (*Instellingen → Opties*).
+- **Opties gebundeld.** Optionele instellingen (CPU-temperatuur, aantal back-ups) staan in een inklapbaar onderdeel in het optiesdialoogvenster en in de kaart (*Instellingen → Opties*).
 - **Wifi in HTTP-modus** toleranter: alleen de basisgegevens zijn verplicht; wordt de onversleutelde opvraging geweigerd, dan wordt eenmalig de versleutelde interface (poort 49443) gebruikt, ook bij het schakelen. **Niet getest met een echte box**, oorzaak niet bevestigd. Helpt het niet, meld dan de reden onder *Instellingen → Verbinding*.
-- **CPU-temperatuur** (experimenteel, uit) wordt net als bij *FRITZ!Box Netzwerk* via de webinterface van de box gelezen. **Back-up** van boxinstellingen (experimenteel, uit): zie [EXPERIMENTELL.md](EXPERIMENTELL.md) (Duits).
+- **CPU-temperatuur** (experimenteel, uit) wordt net als bij *FRITZ!Box Netzwerk* via de webinterface van de box gelezen. **Back-up** van boxinstellingen (experimenteel, actief): zie [EXPERIMENTELL.md](EXPERIMENTELL.md) (Duits).
 - Glasvezelmodellen zonder DSL tonen "–" in plaats van nullen, en bij een lege wifi-lijst noemt de kaart de reden.
 
 ## Schermafbeeldingen
 
-Alle afbeeldingen tonen **testgegevens** (geen echte FRITZ!Box). Het onderdeel *Experimenteel* en de kaarteditor staan er niet op.
+Alle afbeeldingen tonen **testgegevens** (geen echte FRITZ!Box). De badges "Experimentell" en de kaarteditor staan er niet op.
 
 | Overzicht | Wifi-popup |
 |:-:|:-:|
@@ -76,11 +83,11 @@ Sleutels: `show_tile_internet`, `show_tile_download`, `show_tile_upload`, `show_
 
 ### Kaarteditor
 
-In de grafische editor zijn de categorieën samengevat als **inklapbare onderdelen (accordeon)**: *Overzicht* (met de kaartjes), *Box*, *Internet*, *Wifi*, *Modules* (met de modules) en *Instellingen*, daarna *Darstellung* (weergave), *Bearbeiten* (bewerken), *Experimentell* en *Farben* (kleuren). De editorlabels zijn Duits.
+In de grafische editor zijn de categorieën samengevat als **inklapbare onderdelen (accordeon)**: *Overzicht* (met de kaartjes), *Box*, *Internet*, *Wifi*, *Modules* (met de modules) en *Instellingen*, daarna *Darstellung* (weergave), *Bearbeiten* (bewerken), en *Farben* (kleuren). De editorlabels zijn Duits.
 
 ## Services en gebeurtenissen
 
-Services (alleen beheerders): `fritzbox_manager.set_wlan`, `reconnect`, `reboot`, `check_for_update`, `create_backup` (experimenteel). Gebeurtenissen: `fritzbox_manager_internet_offline`, `_internet_online`, `_ip_changed`, `_update_available`, `_backup_created`.
+Services (alleen beheerders): `fritzbox_manager.set_wlan`, `reconnect`, `reboot`, `check_for_update`, `create_backup` (experimenteel, actief). Gebeurtenissen: `fritzbox_manager_internet_offline`, `_internet_online`, `_ip_changed`, `_update_available`, `_backup_created`.
 
 ## Versieweergave
 
@@ -89,6 +96,15 @@ De versie staat in de kaartinstellingen, in de kaarteditor en in het optiesvenst
 ## Beveiliging
 
 Schrijfacties alleen voor beheerders en in de backend gecontroleerd; riskante acties vragen twee klikken; alle kaarttekst wordt ge-escaped; kleuren via allowlist; `read_only` verbergt alle bediening.
+
+## Feedback en privacy
+
+- Feedback gaat naar `https://feedback.meinesmartewelt.de/`. Er wordt **alleen na jouw klik** op "Verzenden" verstuurd.
+- Het groene vinkje stuurt project, versie, functiesleutel en de Home Assistant-versie. Het venster toont vooraf precies deze gegevens.
+- Het rode kruisje, "Feedback geven" en "Wens voorstellen" openen de pagina in een venster. **De pop-up laadt feedback.meinesmartewelt.de pas na een klik.** Daar kun je tekst en afbeeldingen toevoegen.
+- Er worden geen namen, entiteit-ID's, adressen of logboeken automatisch meegestuurd.
+- Of je al feedback over een functie hebt gegeven, onthoudt Home Assistant in je gebruikersgegevens (`frontend/user_data`, sleutel `fritzbox_manager_feedback`), alleen voor de huidige versie.
+- Tickets en hulp: [meinesmartewelt.de/meine-tickets](https://meinesmartewelt.de/meine-tickets).
 
 ## Bekende beperkingen
 
@@ -104,7 +120,8 @@ Schrijfacties alleen voor beheerders en in de backend gecontroleerd; riskante ac
 
 | Versie | Wijzigingen |
 |---|---|
-| **0.5.0** | Eerste openbare versie: integratie, kaart met 6 categorieën, kaartjes van het overzicht apart schakelbaar, kaarteditor met accordeon, module-popups, wifi schakelen, versieweergave, opties in een inklapbaar onderdeel. Experimenteel (uit): back-up, CPU-temperatuur. |
+| **0.5.1** | Experimentele functies zijn altijd actief en alleen gemarkeerd: de hoofdschakelaar, de back-upschakelaar en `show_experimental` vervallen (opgeslagen waarden worden genegeerd). Nieuw: badge "Experimentell" met groen vinkje en rood kruisje (feedback alleen na een klik), feedback, wens, lijst van experimentele functies en "Meine smarte Welt" in de instellingen, abonneer- en Linktree-hint in de dialogen, knoppen en sectie "Feedback en privacy" in de README, release-workflow. |
+| **0.5.0** | Eerste openbare versie: integratie, kaart met 6 categorieën, kaartjes van het overzicht apart schakelbaar, kaarteditor met accordeon, module-popups, wifi schakelen, versieweergave, opties in een inklapbaar onderdeel. Experimenteel: back-up (actief), CPU-temperatuur (optie, uit). |
 
 ## Bestandsintegriteit
 
@@ -112,12 +129,12 @@ Schrijfacties alleen voor beheerders en in de backend gecontroleerd; riskante ac
 
 | Bestand | SHA256 |
 |---|---|
-| `custom_components/fritzbox_manager/manifest.json` | `5236c419705c4d9b77cb1eb2ab6a97d3c208398096ada0de58968dc3e0b97fa6` |
-| `custom_components/fritzbox_manager/strings.json` | `cef404d0990ac21bba2f8d3282670023b71abaac4112b43274328f174b99ddea` |
+| `custom_components/fritzbox_manager/manifest.json` | `b0a788b2ff0725e824ee777bc2c172caa08c1ac47cdf869f5d654bef94a13689` |
+| `custom_components/fritzbox_manager/strings.json` | `e5de1417f21e19529e4d360f783fe6d7da09769e471ecf1a96e7a2f6c57fd576` |
 | `custom_components/fritzbox_manager/icons.json` | `b8b33129c6a6251f46d807f220e325b85d5923ec945e91a33b77a1f2f529ce0e` |
-| `custom_components/fritzbox_manager/translations/de.json` | `cef404d0990ac21bba2f8d3282670023b71abaac4112b43274328f174b99ddea` |
-| `custom_components/fritzbox_manager/translations/en.json` | `8e18df6cdf762fbb005e273e9a6db894624e6269b2b94443d29dbab73e699915` |
-| `custom_components/fritzbox_manager/translations/nl.json` | `7665e6a3f05d5fdf3a06ef452c557d49a6a23ce4a6494280b310574fbeb7d8f3` |
+| `custom_components/fritzbox_manager/translations/de.json` | `e5de1417f21e19529e4d360f783fe6d7da09769e471ecf1a96e7a2f6c57fd576` |
+| `custom_components/fritzbox_manager/translations/en.json` | `27a7ad90c13a640f45f9494c4a2ba875eef76baef38af57769466a41a714dc42` |
+| `custom_components/fritzbox_manager/translations/nl.json` | `a9341a82fe70863e0f8a90af88dcff28191f3a1dd7ef5b21272012c89fe4d29a` |
 | `hacs.json` | `360a813ce8c9ed6a42abd57d21c4b416646ffe3fe6777d8fd89145e9ef989a71` |
 
 ## Licentie

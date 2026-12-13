@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 87125779e6c53297e7d89dc7e20bc66dbd40f4f24b21cf516ada33c9de645c24
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 4d9c3f51fd4121698f621b3a9cde42a118df1ef98cf79c6dcb96dd43dbe7636a
 """Manager: hält den Zustand der FRITZ!Box, fragt sie ab und meldet Änderungen."""
 
 from __future__ import annotations
@@ -22,17 +22,13 @@ from .backup import backup_filename, list_backups, prune_backups, write_backup
 from .const import (
     BACKUP_DIR_NAME,
     BACKUP_PASSWORD_MAX,
-    CONF_BACKUP_ENABLED,
     CONF_BACKUP_KEEP,
     CONF_CPU_TEMPERATURE,
     CONF_EVENTS_ENABLED,
-    CONF_EXPERIMENTAL_ENABLED,
     CONF_SCAN_INTERVAL,
-    DEFAULT_BACKUP_ENABLED,
     DEFAULT_BACKUP_KEEP,
     DEFAULT_CPU_TEMPERATURE,
     DEFAULT_EVENTS_ENABLED,
-    DEFAULT_EXPERIMENTAL_ENABLED,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     EVENT_BACKUP_CREATED,
@@ -132,16 +128,9 @@ class FritzManager(DataUpdateCoordinator[dict[str, Any]]):
         return bool(self.config_entry.options.get(CONF_CPU_TEMPERATURE, DEFAULT_CPU_TEMPERATURE))
 
     @property
-    def experimental_enabled(self) -> bool:
-        """Hauptschalter für alle experimentellen Funktionen (Standard aus)."""
-        return bool(self.config_entry.options.get(CONF_EXPERIMENTAL_ENABLED, DEFAULT_EXPERIMENTAL_ENABLED))
-
-    @property
     def backup_enabled(self) -> bool:
-        """Backup ist nur aktiv, wenn Hauptschalter UND eigener Schalter an sind."""
-        return self.experimental_enabled and bool(
-            self.config_entry.options.get(CONF_BACKUP_ENABLED, DEFAULT_BACKUP_ENABLED)
-        )
+        """Seit 0.5.1 immer wahr: Das Backup ist experimentell, aber aktiv (nur Administratoren, nur per Klick)."""
+        return True
 
     @property
     def backup_keep(self) -> int:
@@ -454,16 +443,12 @@ class FritzManager(DataUpdateCoordinator[dict[str, Any]]):
                 CONF_SCAN_INTERVAL: self.scan_interval,
                 CONF_EVENTS_ENABLED: self.events_enabled,
                 CONF_CPU_TEMPERATURE: self.cpu_enabled,
-                CONF_EXPERIMENTAL_ENABLED: self.experimental_enabled,
-                CONF_BACKUP_ENABLED: bool(
-                    self.config_entry.options.get(CONF_BACKUP_ENABLED, DEFAULT_BACKUP_ENABLED)
-                ),
                 CONF_BACKUP_KEEP: self.backup_keep,
             },
             "events": list(self.log),
         }
-        # Experimentell: nur für Administratoren und nur, wenn Hauptschalter und Backup an sind.
-        if is_admin and self.backup_enabled:
+        # Experimentell, aber aktiv: nur für Administratoren.
+        if is_admin:
             snap["backups"] = {"folder": BACKUP_DIR_NAME, "files": self.backups[:50]}
         if is_admin:
             snap["host"] = self.config_entry.data[CONF_HOST]

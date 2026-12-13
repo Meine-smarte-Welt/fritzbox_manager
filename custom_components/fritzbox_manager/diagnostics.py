@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 27d96db2ee41025e769aaf11eda84fcb3eec70a6f12604e1a7c157c0a6cddafa
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 2c132f9c687c8318e5cc264d69de0bd90f3bfd6d1c050ce5aaa436e982f7a3b5
 """Anonymisierter Diagnose-Download."""
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ async def async_get_config_entry_diagnostics(
             for net in wlan.get("networks", [])
         ],
         "experimental": {
-            "enabled": manager.experimental_enabled,
+            "always_on": True,
             "backup_active": manager.backup_enabled,
             "backup_files": len(manager.backups),
         },

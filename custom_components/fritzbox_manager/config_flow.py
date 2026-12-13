@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): b4072c490762d23c676b3f90e1f5706f1c2a9d23aaee109cceb6e64c0f993916
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): e43463e5b4a676341f6c8218894b39e585465e156b575be9b0c52d588db45be4
 """Config Flow: Einrichtung, Anmeldung erneuern, Neu konfigurieren, Optionen."""
 
 from __future__ import annotations
@@ -20,17 +20,13 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
-    CONF_BACKUP_ENABLED,
     CONF_BACKUP_KEEP,
     CONF_CPU_TEMPERATURE,
     CONF_EVENTS_ENABLED,
-    CONF_EXPERIMENTAL_ENABLED,
     CONF_SCAN_INTERVAL,
-    DEFAULT_BACKUP_ENABLED,
     DEFAULT_BACKUP_KEEP,
     DEFAULT_CPU_TEMPERATURE,
     DEFAULT_EVENTS_ENABLED,
-    DEFAULT_EXPERIMENTAL_ENABLED,
     DEFAULT_HOST,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_USERNAME,
@@ -39,7 +35,9 @@ from .const import (
     MAX_SCAN_INTERVAL,
     MIN_BACKUP_KEEP,
     MIN_SCAN_INTERVAL,
+    LINKTREE_URL,
     VERSION,
+    YOUTUBE_URL,
 )
 from .fritz_client import FritzCannotConnect, FritzClient, FritzInvalidAuth
 
@@ -89,6 +87,10 @@ async def _async_validate(hass, data: dict[str, Any]) -> tuple[dict[str, Any], s
     return info, None
 
 
+# Hinweis mit Abo-Link und Linktree (Regelwerk 12, 0.13); URLs nicht in den Übersetzungen.
+_HINT = {"abo_url": YOUTUBE_URL, "linktree_url": LINKTREE_URL}
+
+
 class FritzboxManagerConfigFlow(ConfigFlow, domain=DOMAIN):
     """Einrichtung einer FRITZ!Box."""
 
@@ -113,7 +115,10 @@ class FritzboxManagerConfigFlow(ConfigFlow, domain=DOMAIN):
                 title = info.get("model") or "FRITZ!Box"
                 return self.async_create_entry(title=title, data=data)
         return self.async_show_form(
-            step_id="user", data_schema=_connection_schema(defaults), errors=errors
+            step_id="user",
+            data_schema=_connection_schema(defaults),
+            errors=errors,
+            description_placeholders=_HINT,
         )
 
     async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
@@ -156,6 +161,7 @@ class FritzboxManagerConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="reconfigure",
             data_schema=_connection_schema(user_input or dict(entry.data)),
             errors=errors,
+            description_placeholders=_HINT,
         )
 
 
@@ -172,10 +178,6 @@ class FritzOptionsFlow(OptionsFlow):
                     CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL]),
                     CONF_EVENTS_ENABLED: bool(user_input[CONF_EVENTS_ENABLED]),
                     CONF_CPU_TEMPERATURE: bool(optional.get(CONF_CPU_TEMPERATURE, DEFAULT_CPU_TEMPERATURE)),
-                    CONF_EXPERIMENTAL_ENABLED: bool(
-                        optional.get(CONF_EXPERIMENTAL_ENABLED, DEFAULT_EXPERIMENTAL_ENABLED)
-                    ),
-                    CONF_BACKUP_ENABLED: bool(optional.get(CONF_BACKUP_ENABLED, DEFAULT_BACKUP_ENABLED)),
                     CONF_BACKUP_KEEP: int(optional.get(CONF_BACKUP_KEEP, DEFAULT_BACKUP_KEEP)),
                 }
             )
@@ -185,15 +187,6 @@ class FritzOptionsFlow(OptionsFlow):
                 vol.Required(
                     CONF_CPU_TEMPERATURE,
                     default=options.get(CONF_CPU_TEMPERATURE, DEFAULT_CPU_TEMPERATURE),
-                ): BooleanSelector(),
-                # Experimentell (ungeprüft): Hauptschalter und Backup, beide standardmäßig aus.
-                vol.Required(
-                    CONF_EXPERIMENTAL_ENABLED,
-                    default=options.get(CONF_EXPERIMENTAL_ENABLED, DEFAULT_EXPERIMENTAL_ENABLED),
-                ): BooleanSelector(),
-                vol.Required(
-                    CONF_BACKUP_ENABLED,
-                    default=options.get(CONF_BACKUP_ENABLED, DEFAULT_BACKUP_ENABLED),
                 ): BooleanSelector(),
                 vol.Required(
                     CONF_BACKUP_KEEP,
@@ -236,6 +229,7 @@ class FritzOptionsFlow(OptionsFlow):
             description_placeholders={
                 "version": VERSION,
                 "update_info": self._update_info(),
+                **_HINT,
             },
         )
 
