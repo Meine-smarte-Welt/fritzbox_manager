@@ -1,12 +1,15 @@
 # Experimentelle Funktionen – FRITZ!Box Manager
 
-Stand: Version 0.5.1. Experimentelle Funktionen sind **nicht an einer echten FRITZ!Box geprüft**, aber seit 0.5.1 **immer aktiv und sichtbar** (nur Administratoren und nur per Klick). Es gibt keinen Hauptschalter, keinen Schalter für das Backup und keine Karten-Option `show_experimental` mehr; gespeicherte Werte werden ignoriert. Jede Funktion trägt das Badge „Experimentell“ (grüner Haken: funktioniert, rotes Kreuz: Problem); nach einer Rückmeldung verschwindet es für diese Version. Die Liste steht in der Karte unter *Einstellungen*.
+Stand: Version 0.6.0. Experimentelle Funktionen sind **nicht an einer echten FRITZ!Box geprüft**, aber seit 0.5.1 **immer aktiv und sichtbar** (nur Administratoren und nur per Klick). Es gibt keinen Hauptschalter, keinen Schalter für das Backup und keine Karten-Option `show_experimental` mehr; gespeicherte Werte werden ignoriert. Jede Funktion trägt das Badge „Experimentell“ (grüner Haken: funktioniert, rotes Kreuz: Problem); nach einer Rückmeldung verschwindet es für diese Version. Die Liste steht in der Karte unter *Einstellungen*.
 
 ## Übersicht
 
 | Funktion | Seit | Schalter | Status |
 |---|---|---|---|
 | Backup der Box-Einstellungen (`backup`) | 0.5.0 | immer aktiv | experimentell, ungeprüft an echter Box |
+| Backup: Bestätigung an der Box (`backup_confirm`) | 0.6.0 | immer aktiv, sobald die Box sie verlangt | experimentell, nur gegen eine nachgebaute Box geprüft |
+| Backup mit Code der Authenticator-App (`backup_authenticator`) | 0.6.0 | immer aktiv, sobald die Box die App anbietet | experimentell, nur gegen eine nachgebaute Box geprüft |
+| Modul „Anrufe“ vollständig (`calls_full`) | 0.6.0 | immer aktiv | experimentell, nur im Testbrowser mit Testdaten geprüft |
 | CPU-Temperatur (`cpu_temperature`) | 0.5.0 | Option „CPU-Temperatur“ (Abschnitt *Optionale Einstellungen*, Standard aus, weil sie die Weboberfläche abfragt) | experimentell, liest über die Weboberfläche statt TR-064, ungeprüft in diesem Projekt |
 | WLAN im HTTP-Modus (Änderung, kein Schalter) | 0.5.0 | – | ungeprüft: tolerantere Abfrage und Rückfall auf die verschlüsselte TR-064-Schnittstelle |
 
@@ -56,9 +59,26 @@ Kennwort zu kurz/lang/ungültige Zeichen, fehlende Rechte, Dienst nicht unterst�
 2. Erwartet: alle Netze erscheinen. Sonst: Grund unter *Einstellungen → Verbindung* (`wlan: …`) und Diagnose-Download melden.
 3. Ein Gastnetz aus- und wieder einschalten (HTTP-Modus).
 
-## Backup und Zwei-Faktor-Bestätigung
+## Backup: Bestätigung an der Box
 
-Die Backup-Funktion ist unverändert. Verlangt die Box für die Sicherung eine zusätzliche Bestätigung (Zwei-Faktor, z. B. per Authenticator-App, DECT-Telefon oder Tastendruck an der Box), wird die Anfrage von der Box abgelehnt; die Karte zeigt dann in der Regel den Grund *refused* (genau prüfbar ist das nur an der echten Box). Eine Bestätigung über die Schnittstelle der Box (`X_AVM-DE_Auth`) ist **nicht** eingebaut, weil die Beschreibung von AVM hier nicht abrufbar war. Eine Freigabe deines Routers für Claude ist dafür nicht nötig.
+Meldet die Box beim Backup den Fehler 866 („zusätzliche Bestätigung nötig“), fordert die Integration die Bestätigung über `X_AVM-DE_Auth` an. Die Karte zeigt oben, wie du bestätigst, und wartet bis zu 2 Minuten. *Abbrechen* beendet den Vorgang. Die Abfrage der Box läuft währenddessen weiter. 
+
+### Code der Authenticator-App
+
+Bietet die Box die Bestätigung per App an, erscheint ein Feld für den 6-stelligen Code. TR-064 kann den Code nicht entgegennehmen: Die Integration meldet sich dann an der Weboberfläche an (`twofactor.lua`, danach `firmwarecfg`). Das ist von AVM nicht dokumentiert und kann sich mit jeder FRITZ!OS-Version ändern. Nach 3 abgelehnten Codes bricht das Backup ab. Code und App-Schlüssel werden nicht gespeichert, automatische Backups ohne Eingabe gibt es deshalb nicht.
+
+Test: Backup starten, Code aus der App eintragen, *Bestätigen*. Erwartet: „Backup gespeichert“.
+
+### Testschritte
+
+1. Karte → *Einstellungen → Backup der Einstellungen*, Kennwort eintragen, *Backup jetzt erstellen*.
+2. Erscheint der orange Hinweis: Taste an der Box drücken oder den angezeigten Code am Telefon wählen.
+3. Erwartet: „Backup gespeichert“ und die Datei in der Liste.
+4. Gegenprobe: noch einmal starten und auf *Abbrechen* tippen.
+
+## Modul „Anrufe“ vollständig
+
+*Module → Anrufe* öffnen. Erwartet: Reiter Anrufbeantworter, Statistik und Einstellungen wie in der Karte *FRITZ!Box Anrufe*. Eigene Vorgaben unter `module_calls_config` haben Vorrang.
 
 ## Offene Frage
 

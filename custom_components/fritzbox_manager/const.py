@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): ddc5219fbe5ad312d458683136c90024439da18c60a420f051088cab17726e0d
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 2358b5e7a3e781372059828f77082d7f6bb8a88badd8b165c3999750813a17b7
 """Konstanten der Integration FRITZ!Box Manager."""
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ DOMAIN: Final = "fritzbox_manager"
 
 # Version dieser Integration. MUSS mit manifest.json und CARD_VERSION in der
 # Karte (www/fritzbox-manager-card.js) identisch sein (Prüfung vor dem Release).
-VERSION: Final = "0.5.1"
+VERSION: Final = "0.6.0"
 GITHUB_REPO: Final = "Meine-smarte-Welt/fritzbox_manager"
 GITHUB_RELEASES_URL: Final = f"https://github.com/{GITHUB_REPO}/releases"
 MANUFACTURER: Final = "AVM"
@@ -52,6 +52,9 @@ MIN_BACKUP_KEEP: Final = 1
 MAX_BACKUP_KEEP: Final = 50
 EXPERIMENTAL_FEATURES: Final = {
     "backup": {"since": "0.5.0", "icon": "mdi:backup-restore"},
+    "backup_confirm": {"since": "0.6.0", "icon": "mdi:shield-key-outline"},
+    "calls_full": {"since": "0.6.0", "icon": "mdi:phone-settings"},
+    "backup_authenticator": {"since": "0.6.0", "icon": "mdi:cellphone-key"},
     # Bleibt eine Option (Standard aus), weil sie die Weboberfläche der Box abfragt.
     "cpu_temperature": {"since": "0.5.0", "icon": "mdi:thermometer", "option": CONF_CPU_TEMPERATURE},
 }
@@ -69,7 +72,7 @@ EVENT_INTERNET_OFFLINE: Final = f"{DOMAIN}_internet_offline"
 EVENT_INTERNET_ONLINE: Final = f"{DOMAIN}_internet_online"
 EVENT_IP_CHANGED: Final = f"{DOMAIN}_ip_changed"
 EVENT_UPDATE_AVAILABLE: Final = f"{DOMAIN}_update_available"
-# Experimentell (nur mit Hauptschalter und Backup-Schalter): Backup gespeichert.
+# Experimentell: Backup gespeichert.
 EVENT_BACKUP_CREATED: Final = f"{DOMAIN}_backup_created"
 
 # --- Karte / Frontend -------------------------------------------------------
@@ -88,6 +91,8 @@ ACTION_CHECK_UPDATE: Final = "check_update"
 ACTION_SET_OPTION: Final = "set_option"
 ACTION_CLEAR_EVENTS: Final = "clear_events"
 ACTION_CREATE_BACKUP: Final = "create_backup"
+ACTION_CANCEL_BACKUP: Final = "cancel_backup"
+ACTION_BACKUP_CODE: Final = "backup_code"
 ACTIONS: Final = (
     ACTION_SET_WLAN,
     ACTION_REBOOT,
@@ -96,6 +101,8 @@ ACTIONS: Final = (
     ACTION_SET_OPTION,
     ACTION_CLEAR_EVENTS,
     ACTION_CREATE_BACKUP,
+    ACTION_CANCEL_BACKUP,
+    ACTION_BACKUP_CODE,
 )
 # Optionen, die die Karte über ``set_option`` ändern darf (Allowlist).
 SETTABLE_OPTIONS: Final = (

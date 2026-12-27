@@ -111,7 +111,7 @@ Write actions are admin-only and validated in the backend; risky actions need tw
 - **Limited real-world testing.** Automated tests use a simulated TR-064 interface and browser test data. Values, units and services of other FRITZ!Box models and FRITZ!OS versions are unverified; please report differences as an issue.
 - Guest Wi-Fi and frequency band are heuristics (with 3+ networks the last one counts as guest; band derived from channel; 6 GHz not distinguished).
 - No CPU/RAM load; CPU temperature only experimentally via the box's undocumented web interface (off by default). The user needs web interface access; reasons are shown in the card under *Settings → Connection* (`cpu: web_login` = login rejected, `web_blocked` = login blocked, `web_unreachable` = web interface not reachable, `web_http`/`web_no_data` = unexpected reply).
-- **Backup is unverified:** whether the box delivers the backup via TR-064 depends on model, FRITZ!OS, user rights and possibly two-factor confirmation; it may end with an error message. The password is not stored – without it the file cannot be restored on the box. The file format is not validated. Restoring is deliberately done on the box only (*System → Backup*).
+- **Backup is unverified:** whether the box delivers the backup via TR-064 depends on model, FRITZ!OS, user rights and possibly two-factor confirmation; it may end with an error message. If the box asks for a confirmation, do it within 2 minutes with a button on the box the phone code or the authenticator app code. For the app code the backup goes through the web interface, which AVM does not document; the app secret is not stored. Scheduled backups via automation then need you to confirm. The password is not stored – without it the file cannot be restored on the box. The file format is not validated. Restoring is deliberately done on the box only (*System → Backup*).
 - Fibre models have no DSL values (e.g. FRITZ!Box 5690 Pro).
 - English and Dutch are not reviewed by native speakers.
 - Popups need the sibling integrations and cards; Notification Center is not connected.
@@ -120,6 +120,7 @@ Write actions are admin-only and validated in the backend; risky actions need tw
 
 | Version | Changes |
 |---|---|
+| **0.6.0** | Backup: if the box asks for an additional confirmation (second factor), the card shows how to confirm (button, phone or authenticator app code), waits up to 2 minutes and lets you cancel. Fixed (#1): the "Calls" module shows live view, answering machine, statistics, settings, filter and search. |
 | **0.5.1** | Experimental features are always active and only marked: the master switch, the backup switch and `show_experimental` are gone (stored values are ignored). New: "Experimentell" badge with green check mark and red cross (feedback only after a click), feedback, wishes, list of experimental features and "Meine smarte Welt" in the settings, subscribe and Linktree hint in the dialogs, buttons and "Feedback and privacy" section in the README, release workflow. |
 | **0.5.0** | First public release: integration, card with 6 categories, overview cards individually switchable, card editor with accordion, module popups, Wi-Fi switching, version display, options in a collapsible section. Experimental: backup (active), CPU temperature (option, off). |
 
@@ -129,12 +130,12 @@ Write actions are admin-only and validated in the backend; risky actions need tw
 
 | File | SHA256 |
 |---|---|
-| `custom_components/fritzbox_manager/manifest.json` | `b0a788b2ff0725e824ee777bc2c172caa08c1ac47cdf869f5d654bef94a13689` |
-| `custom_components/fritzbox_manager/strings.json` | `e5de1417f21e19529e4d360f783fe6d7da09769e471ecf1a96e7a2f6c57fd576` |
+| `custom_components/fritzbox_manager/manifest.json` | `2d4e019cc097d2478f07f7d428232374f8e08fb9c8399dae15dec6c7b31c51a1` |
+| `custom_components/fritzbox_manager/strings.json` | `cb96cddf601fa087793fce392240f9f75e7e2fc0b8dd30eacc886f1bcd673c7c` |
 | `custom_components/fritzbox_manager/icons.json` | `b8b33129c6a6251f46d807f220e325b85d5923ec945e91a33b77a1f2f529ce0e` |
-| `custom_components/fritzbox_manager/translations/de.json` | `e5de1417f21e19529e4d360f783fe6d7da09769e471ecf1a96e7a2f6c57fd576` |
-| `custom_components/fritzbox_manager/translations/en.json` | `27a7ad90c13a640f45f9494c4a2ba875eef76baef38af57769466a41a714dc42` |
-| `custom_components/fritzbox_manager/translations/nl.json` | `a9341a82fe70863e0f8a90af88dcff28191f3a1dd7ef5b21272012c89fe4d29a` |
+| `custom_components/fritzbox_manager/translations/de.json` | `cb96cddf601fa087793fce392240f9f75e7e2fc0b8dd30eacc886f1bcd673c7c` |
+| `custom_components/fritzbox_manager/translations/en.json` | `cb4d3dfdcab09a8fc7d312f9d84abc67420c8bf6c59dabf923901a9357783cc5` |
+| `custom_components/fritzbox_manager/translations/nl.json` | `9560c2d06b71b6cc7b2b1297456def594c8ae397586e3f87fc9a6203804daea6` |
 | `hacs.json` | `360a813ce8c9ed6a42abd57d21c4b416646ffe3fe6777d8fd89145e9ef989a71` |
 
 ## License

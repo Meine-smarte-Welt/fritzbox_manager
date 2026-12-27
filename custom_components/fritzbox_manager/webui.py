@@ -1,5 +1,5 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): f62b1c2a5c34e09bea7df7fcae447373c6ea544a3262e7938330a3f4242a3ab5
-"""Lesender Zugriff auf die FRITZ!Box-Weboberfläche (nur CPU-Temperatur). EXPERIMENTELL.
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): a4d9f4b39aa50f364a13d178863736b899baf0187588bbe207bdc9e7272f6488
+"""Zugriff auf die FRITZ!Box-Weboberfläche (CPU-Temperatur, Backup mit App-Code). EXPERIMENTELL.
 
 Dieses Modul spricht NICHT TR-064, sondern die Weboberfläche der Box
 (``login_sid.lua`` und ``data.lua``, Seite ``ecoStat``). Das ist von AVM nicht für
@@ -221,6 +221,83 @@ class WebUi:
                     _LOGGER.debug("Weboberfläche %s nicht lesbar: %s", base, type(err).__name__)
                     error = WebUiError("web_unreachable")
             raise error or WebUiError("web_unreachable")
+
+    # --- Bestätigung per Authenticator-App und Backup ------------------------------
+    def _open(self) -> tuple[str, str]:
+        """Erreichbare Adresse der Weboberfläche und gültige Sitzung."""
+        error = WebUiError("web_unreachable")
+        for base in sorted(self._bases, key=lambda b: 0 if b == self._base else 1):
+            try:
+                return base, self._ensure(base)
+            except WebUiError as err:
+                if err.reason in ("web_login", "web_blocked"):
+                    raise
+                error = err
+            except (requests.RequestException, OSError, ValueError):
+                error = WebUiError("web_unreachable")
+        raise error
+
+    def _twofactor(self, base: str, sid: str, field: str, value: str = "") -> dict[str, Any]:
+        form = {"xhr": "1", "sid": sid, "no_sidrenew": "", field: value}
+        response = self._session.post(f"{base}/twofactor.lua", data=form, timeout=TIMEOUT)
+        if not response.ok:
+            raise WebUiError("web_http")
+        try:
+            payload = response.json()
+        except ValueError as err:
+            raise WebUiError("web_no_data") from err
+        return payload if isinstance(payload, dict) else {}
+
+    def confirm_totp(self, code: str) -> bool:
+        """Code der Authenticator-App übergeben. ``False``: die Box hat ihn abgelehnt.
+
+        Ablauf wie in der Oberfläche der Box (``tfa_start``, ``tfa_googleauth``). Die
+        Bestätigung gilt für die nächste Aktion dieser Sitzung.
+        """
+        with self._lock:
+            base, sid = self._open()
+            self._twofactor(base, sid, "tfa_start")
+            time.sleep(0.5)
+            answer = self._twofactor(base, sid, "tfa_googleauth", code)
+            if str(answer.get("err", "0")).strip().lower() not in ("", "0", "false"):
+                return False
+            for _ in range(10):
+                state = self._twofactor(base, sid, "tfa_active")
+                if "done" not in state or state.get("done"):
+                    break
+                time.sleep(1)
+            return True
+
+    def download_config(self, password: str, max_bytes: int) -> bytes:
+        """Sicherung wie über *System → Sicherung* holen (``/cgi-bin/firmwarecfg``)."""
+        with self._lock:
+            base, sid = self._open()
+            # Die Reihenfolge der Felder ist der Box wichtig: zuerst die Sitzung.
+            fields = [
+                ("sid", (None, sid)),
+                ("ImportExportPassword", (None, password)),
+                ("ConfigExport", (None, "")),
+            ]
+            with self._session.post(
+                f"{base}/cgi-bin/firmwarecfg",
+                files=fields,
+                timeout=TIMEOUT * 6,
+                stream=True,
+                allow_redirects=False,
+            ) as response:
+                if response.status_code != 200:
+                    raise WebUiError("web_http")
+                chunks: list[bytes] = []
+                total = 0
+                for chunk in response.iter_content(65536):
+                    total += len(chunk)
+                    if total > max_bytes:
+                        raise WebUiError("web_too_large")
+                    chunks.append(chunk)
+            data = b"".join(chunks)
+            if b"CONFIGURATION" not in data[:400] or not data.startswith(b"****"):
+                raise WebUiError("web_no_data")
+            return data
 
     def close(self) -> None:
         """Sitzung beenden (best effort) und verwerfen."""

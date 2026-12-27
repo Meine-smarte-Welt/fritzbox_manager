@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 50bb46c07d9919e293799fb9813d67eb72325f9a86966f211c740c37193e7563
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 090571de989952387ba9874e9dab3d3379028624d7990163d63535c74ea14d18
 """Die Integration FRITZ!Box Manager."""
 
 from __future__ import annotations
@@ -89,7 +89,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         await _manager(call).async_check_update()
 
     async def _create_backup(call: ServiceCall) -> None:
-        # Experimentell: der Manager lehnt ab, solange Hauptschalter und Backup-Schalter aus sind.
+        # Verlangt die Box eine Bestätigung, wartet der Aufruf bis zu 2 Minuten darauf.
         await _manager(call).async_create_backup(call.data[ATTR_PASSWORD])
 
     async_register_admin_service(
@@ -146,6 +146,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: FritzConfigEntry) -> bo
     """Eintrag entladen."""
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
+        entry.runtime_data.async_cancel_backup()
         entry.runtime_data.client.close()
         await hass.async_add_executor_job(entry.runtime_data.client.close_web)
     return unloaded

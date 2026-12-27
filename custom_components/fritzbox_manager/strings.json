@@ -207,7 +207,7 @@
     },
     "create_backup": {
       "name": "Backup der Einstellungen erstellen (experimentell)",
-      "description": "Holt die Einstellungen der FRITZ!Box als verschlüsseltes Backup und speichert sie im Konfigurationsordner. Experimentell: nur mit Hauptschalter und Backup-Schalter in den Optionen. Nur für Administratoren.",
+      "description": "Holt die Einstellungen der FRITZ!Box als verschlüsseltes Backup und speichert sie im Konfigurationsordner. Verlangt die Box eine Bestätigung (Taste oder Telefon), muss sie innerhalb von 2 Minuten erfolgen. Nur für Administratoren.",
       "fields": {
         "password": {
           "name": "Backup-Kennwort",

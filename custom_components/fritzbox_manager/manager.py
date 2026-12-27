@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 4d9c3f51fd4121698f621b3a9cde42a118df1ef98cf79c6dcb96dd43dbe7636a
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 11da7b6fd6b0922db638d69f134b76d78aaa2874b9ca661874bb94dd8220da57
 """Manager: hält den Zustand der FRITZ!Box, fragt sie ab und meldet Änderungen."""
 
 from __future__ import annotations
@@ -7,8 +7,12 @@ import asyncio
 from collections import deque
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
+from functools import partial
 import logging
+import queue
+import re
 from pathlib import Path
+import threading
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -69,6 +73,15 @@ BACKUP_ERRORS = {
     "password_long": "Das Backup-Kennwort ist der FRITZ!Box zu lang.",
     "password_chars": "Das Backup-Kennwort enthält Zeichen, die die FRITZ!Box nicht annimmt.",
     "password_invalid": "Die FRITZ!Box hat das Backup-Kennwort nicht angenommen.",
+    "confirm_timeout": "Keine Bestätigung an der FRITZ!Box innerhalb von 2 Minuten. Bitte das Backup erneut starten.",
+    "confirm_cancelled": "Das Backup wurde abgebrochen.",
+    "confirm_failed": "Die Bestätigung an der FRITZ!Box wurde abgebrochen oder ist fehlgeschlagen.",
+    "confirm_blocked": "Die FRITZ!Box sperrt die Bestätigung vorübergehend (zu viele Versuche). Bitte später erneut versuchen.",
+    "confirm_busy": "An der FRITZ!Box läuft bereits eine andere Bestätigung. Bitte in ein paar Minuten erneut versuchen.",
+    "confirm_unsupported": "Die FRITZ!Box verlangt eine Bestätigung, die diese Version nicht unterstützt.",
+    "code_rejected": "Die FRITZ!Box hat den Code der Authenticator-App nicht angenommen. Bitte das Backup erneut starten (Uhrzeit des Handys prüfen).",
+    "web_login": "Die Anmeldung an der Weboberfläche der FRITZ!Box wurde abgelehnt (Benutzername und Kennwort in der Integration prüfen).",
+    "web_failed": "Der Code wurde übergeben, aber die Weboberfläche der FRITZ!Box hat keine Sicherung geliefert.",
 }
 BACKUP_FILE_ERROR = "Die FRITZ!Box hat keine gültige Backup-Datei geliefert ({reason})."
 
@@ -105,6 +118,10 @@ class FritzManager(DataUpdateCoordinator[dict[str, Any]]):
         self._reboot_until: datetime | None = None
         self._tasks: set[asyncio.Task] = set()
         self.backups: list[dict[str, Any]] = []
+        # Gesetzt, solange die Box auf die Bestätigung eines Backups wartet.
+        self.backup_confirm: dict[str, Any] | None = None
+        self._backup_cancel = threading.Event()
+        self._backup_codes: queue.SimpleQueue = queue.SimpleQueue()
 
     # --- Optionen ----------------------------------------------------------
     @staticmethod
@@ -335,6 +352,42 @@ class FritzManager(DataUpdateCoordinator[dict[str, Any]]):
             raise HomeAssistantError("Das Backup-Kennwort enthält Steuerzeichen.")
         return password
 
+    def _confirm_from_thread(self, info: dict[str, Any]) -> None:
+        """Aus dem Executor: die Box verlangt eine Bestätigung."""
+        self.hass.loop.call_soon_threadsafe(self._set_backup_confirm, info)
+
+    @callback
+    def _set_backup_confirm(self, info: dict[str, Any]) -> None:
+        if "backup" not in self.jobs:
+            return
+        first = self.backup_confirm is None
+        self.backup_confirm = {
+            "methods": list(info["methods"]),
+            "code": info.get("code"),
+            "error": info.get("error"),
+            "checking": False,
+        }
+        if first:
+            self._log("backup_confirm")
+        self.async_update_listeners()
+
+    @callback
+    def async_cancel_backup(self) -> None:
+        """Das Warten auf die Bestätigung beenden."""
+        self._backup_cancel.set()
+
+    @callback
+    def async_submit_backup_code(self, code: Any) -> None:
+        """Code der Authenticator-App annehmen. Er wird weder gespeichert noch protokolliert."""
+        if not isinstance(code, str) or not re.fullmatch(r"[0-9]{6}", code):
+            raise HomeAssistantError("Der Code der Authenticator-App besteht aus 6 Ziffern.")
+        confirm = self.backup_confirm
+        if not confirm or "googleauth" not in confirm["methods"] or confirm["checking"]:
+            raise HomeAssistantError("Gerade wird kein Code erwartet.")
+        self.backup_confirm = {**confirm, "checking": True, "error": None}
+        self._backup_codes.put(code)
+        self.async_update_listeners()
+
     async def async_create_backup(self, password: Any) -> str:
         """Backup der Box-Einstellungen holen und speichern. Gibt den Dateinamen zurück.
 
@@ -347,10 +400,20 @@ class FritzManager(DataUpdateCoordinator[dict[str, Any]]):
         if "backup" in self.jobs:
             raise HomeAssistantError("Es läuft bereits ein Backup.")
         self.jobs["backup"] = datetime.now(timezone.utc).isoformat()
+        self._backup_cancel = threading.Event()
+        self._backup_codes = queue.SimpleQueue()
         self.async_update_listeners()
         try:
             try:
-                data = await self.hass.async_add_executor_job(self.client.export_config, password)
+                data = await self.hass.async_add_executor_job(
+                    partial(
+                        self.client.export_config,
+                        password,
+                        on_confirm=self._confirm_from_thread,
+                        cancel=self._backup_cancel,
+                        codes=self._backup_codes,
+                    )
+                )
             except FritzBackupError as ex:
                 message = BACKUP_ERRORS.get(ex.reason) or BACKUP_FILE_ERROR.format(reason=ex.reason)
                 raise HomeAssistantError(message) from None
@@ -372,6 +435,7 @@ class FritzManager(DataUpdateCoordinator[dict[str, Any]]):
                     "Das Backup konnte nicht gespeichert werden (Schreibrechte im Konfigurationsordner prüfen)."
                 ) from None
         finally:
+            self.backup_confirm = None
             self.jobs.pop("backup", None)
             self.async_update_listeners()
         self._log("backup_created", file=filename, size=len(data))
@@ -450,6 +514,7 @@ class FritzManager(DataUpdateCoordinator[dict[str, Any]]):
         # Experimentell, aber aktiv: nur für Administratoren.
         if is_admin:
             snap["backups"] = {"folder": BACKUP_DIR_NAME, "files": self.backups[:50]}
+            snap["backup_confirm"] = self.backup_confirm
         if is_admin:
             snap["host"] = self.config_entry.data[CONF_HOST]
             snap["ssl"] = bool(self.config_entry.data.get(CONF_SSL))

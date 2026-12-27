@@ -207,7 +207,7 @@
     },
     "create_backup": {
       "name": "Create settings backup (experimental)",
-      "description": "Fetches the FRITZ!Box settings as an encrypted backup and stores it in the configuration folder. Experimental: only with the master switch and the backup switch in the options. Administrators only.",
+      "description": "Fetches the FRITZ!Box settings as an encrypted backup and stores it in the configuration folder. If the box asks for a confirmation (button or phone), it must happen within 2 minutes. Administrators only.",
       "fields": {
         "password": {
           "name": "Backup password",

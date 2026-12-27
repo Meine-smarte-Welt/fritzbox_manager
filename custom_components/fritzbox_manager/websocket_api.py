@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 7ecf6fcc1d2aa156b3dede525dc066444604c3388d9f7db870947c1d6430bc78
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 0cc9237cc4fb83063fe8c73131751669484b3d8733b79261343603a1a32c5de1
 """WebSocket-Schnittstelle für die Karte (subscribe / action)."""
 
 from __future__ import annotations
@@ -14,6 +14,8 @@ from homeassistant.exceptions import HomeAssistantError
 from .const import (
     ACTION_CHECK_UPDATE,
     ACTION_CLEAR_EVENTS,
+    ACTION_BACKUP_CODE,
+    ACTION_CANCEL_BACKUP,
     ACTION_CREATE_BACKUP,
     ACTION_REBOOT,
     ACTION_RECONNECT,
@@ -95,6 +97,8 @@ async def ws_subscribe(hass: HomeAssistant, connection: Any, msg: dict[str, Any]
         vol.Optional("value"): vol.Any(bool, int, float),
         # Kennwort für das (experimentelle) Backup: wird nicht gespeichert oder protokolliert.
         vol.Optional("password"): vol.All(str, vol.Length(max=BACKUP_PASSWORD_MAX)),
+        # Code der Authenticator-App: wird nur durchgereicht.
+        vol.Optional("code"): vol.All(str, vol.Length(max=6)),
     }
 )
 @ha_ws.async_response
@@ -124,6 +128,10 @@ async def ws_action(hass: HomeAssistant, connection: Any, msg: dict[str, Any]) -
         elif action == ACTION_CLEAR_EVENTS:
             manager.async_clear_log()
             manager.respond(action)
+        elif action == ACTION_BACKUP_CODE:
+            manager.async_submit_backup_code(msg.get("code"))
+        elif action == ACTION_CANCEL_BACKUP:
+            manager.async_cancel_backup()
         elif action == ACTION_CREATE_BACKUP:
             # Experimentell: ohne Hauptschalter und Backup-Schalter bleibt das Backend still.
             if not manager.backup_enabled:

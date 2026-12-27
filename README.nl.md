@@ -120,6 +120,7 @@ Schrijfacties alleen voor beheerders en in de backend gecontroleerd; riskante ac
 
 | Versie | Wijzigingen |
 |---|---|
+| **0.6.0** | Back-up: vraagt de box om een extra bevestiging (tweede factor), dan toont de kaart hoe je bevestigt (knop, telefoon of code uit de authenticator-app), wacht maximaal 2 minuten en kun je annuleren. Opgelost (#1): de module "Oproepen" toont live weergave, antwoordapparaat, statistieken, instellingen, filter en zoeken. |
 | **0.5.1** | Experimentele functies zijn altijd actief en alleen gemarkeerd: de hoofdschakelaar, de back-upschakelaar en `show_experimental` vervallen (opgeslagen waarden worden genegeerd). Nieuw: badge "Experimentell" met groen vinkje en rood kruisje (feedback alleen na een klik), feedback, wens, lijst van experimentele functies en "Meine smarte Welt" in de instellingen, abonneer- en Linktree-hint in de dialogen, knoppen en sectie "Feedback en privacy" in de README, release-workflow. |
 | **0.5.0** | Eerste openbare versie: integratie, kaart met 6 categorieën, kaartjes van het overzicht apart schakelbaar, kaarteditor met accordeon, module-popups, wifi schakelen, versieweergave, opties in een inklapbaar onderdeel. Experimenteel: back-up (actief), CPU-temperatuur (optie, uit). |
 
@@ -129,12 +130,12 @@ Schrijfacties alleen voor beheerders en in de backend gecontroleerd; riskante ac
 
 | Bestand | SHA256 |
 |---|---|
-| `custom_components/fritzbox_manager/manifest.json` | `b0a788b2ff0725e824ee777bc2c172caa08c1ac47cdf869f5d654bef94a13689` |
-| `custom_components/fritzbox_manager/strings.json` | `e5de1417f21e19529e4d360f783fe6d7da09769e471ecf1a96e7a2f6c57fd576` |
+| `custom_components/fritzbox_manager/manifest.json` | `2d4e019cc097d2478f07f7d428232374f8e08fb9c8399dae15dec6c7b31c51a1` |
+| `custom_components/fritzbox_manager/strings.json` | `cb96cddf601fa087793fce392240f9f75e7e2fc0b8dd30eacc886f1bcd673c7c` |
 | `custom_components/fritzbox_manager/icons.json` | `b8b33129c6a6251f46d807f220e325b85d5923ec945e91a33b77a1f2f529ce0e` |
-| `custom_components/fritzbox_manager/translations/de.json` | `e5de1417f21e19529e4d360f783fe6d7da09769e471ecf1a96e7a2f6c57fd576` |
-| `custom_components/fritzbox_manager/translations/en.json` | `27a7ad90c13a640f45f9494c4a2ba875eef76baef38af57769466a41a714dc42` |
-| `custom_components/fritzbox_manager/translations/nl.json` | `a9341a82fe70863e0f8a90af88dcff28191f3a1dd7ef5b21272012c89fe4d29a` |
+| `custom_components/fritzbox_manager/translations/de.json` | `cb96cddf601fa087793fce392240f9f75e7e2fc0b8dd30eacc886f1bcd673c7c` |
+| `custom_components/fritzbox_manager/translations/en.json` | `cb4d3dfdcab09a8fc7d312f9d84abc67420c8bf6c59dabf923901a9357783cc5` |
+| `custom_components/fritzbox_manager/translations/nl.json` | `9560c2d06b71b6cc7b2b1297456def594c8ae397586e3f87fc9a6203804daea6` |
 | `hacs.json` | `360a813ce8c9ed6a42abd57d21c4b416646ffe3fe6777d8fd89145e9ef989a71` |
 
 ## Licentie

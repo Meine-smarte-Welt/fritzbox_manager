@@ -1,4 +1,4 @@
-// SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 2752793e1fa6088b26566557425a1f3f08eed38785b52da91979c273c85fe7d1
+// SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 71bf490d60d516cf1fcfd3e22b07bfc8f0d3be26a671b9782a528e54d7d3fd0f
 /**
  * FRITZ!Box Manager Card
  *
@@ -10,7 +10,7 @@
  * Aufbau nach dem Design-Master von "Meine smarte Welt".
  */
 
-const CARD_VERSION = "0.5.1";
+const CARD_VERSION = "0.6.0";
 const DOMAIN = "fritzbox_manager";
 const WS_SUBSCRIBE = "fritzbox_manager/subscribe";
 const WS_ACTION = "fritzbox_manager/action";
@@ -370,6 +370,10 @@ const MSW_PROJEKT = "fritzbox_manager";
 const EXPERIMENTAL = [
   { key: "backup", since: "0.5.0", icon: "mdi:backup-restore", label: { de: "Backup der Einstellungen", en: "Settings backup", nl: "Back-up van instellingen" } },
   { key: "cpu_temperature", since: "0.5.0", icon: "mdi:thermometer", label: { de: "CPU-Temperatur", en: "CPU temperature", nl: "CPU-temperatuur" } },
+  { key: "backup_confirm", since: "0.6.0", icon: "mdi:shield-key-outline", label: { de: "Backup: Bestätigung an der FRITZ!Box", en: "Backup: confirmation on the FRITZ!Box", nl: "Back-up: bevestiging op de FRITZ!Box" } },
+  { key: "calls_full", since: "0.6.0", icon: "mdi:phone-settings", label: { de: "Modul Anrufe mit Statistik und Einstellungen", en: "Calls module with statistics and settings", nl: "Module Oproepen met statistieken en instellingen" } },
+
+  { key: "backup_authenticator", since: "0.6.0", icon: "mdi:cellphone-key", label: { de: "Backup mit Code der Authenticator-App", en: "Backup with authenticator app code", nl: "Back-up met code uit de authenticator-app" } },
 ];
 
 // --- Module: die Schwester-Integrationen, die als Popup eingebunden werden -------
@@ -386,6 +390,24 @@ const MODULES = {
     label: "mod_calls",
     desc: "mod_calls_desc",
     keys: { entity_eingehend: "fritzbox_anrufe_eingehend", entity_ausgehend: "fritzbox_anrufe_ausgehend", entity_verpasst: "fritzbox_anrufe_verpasst" },
+    // Zusätzliche Sensoren der Anrufe-Karte: fehlen sie, bleibt das Modul nutzbar.
+    optional: {
+      entity_live: "fritzbox_anrufe_live",
+      entity_voicemail: "fritzbox_anrufe_anrufbeantworter",
+      entity_voicemail_2: "fritzbox_anrufe_anrufbeantworter_2",
+      entity_voicemail_3: "fritzbox_anrufe_anrufbeantworter_3",
+      entity_voicemail_4: "fritzbox_anrufe_anrufbeantworter_4",
+      entity_voicemail_5: "fritzbox_anrufe_anrufbeantworter_5",
+      entity_tam_switch: "fritzbox_anrufe_anrufbeantworter_schalter",
+      entity_tam_switch_2: "fritzbox_anrufe_anrufbeantworter_2_schalter",
+      entity_tam_switch_3: "fritzbox_anrufe_anrufbeantworter_3_schalter",
+      entity_tam_switch_4: "fritzbox_anrufe_anrufbeantworter_4_schalter",
+      entity_tam_switch_5: "fritzbox_anrufe_anrufbeantworter_5_schalter",
+      entity_settings: "fritzbox_anrufe_einstellungen",
+      entity_stats: "fritzbox_anrufe_anrufstatistik",
+    },
+    // Im Popup sind die Reiter an, die in der Anrufe-Karte von Haus aus aus sind.
+    defaults: { show_statistik: true, show_einstellungen: true, show_filter_bar: true, show_search: true },
   },
   network: {
     icon: "mdi:lan",
@@ -502,6 +524,8 @@ const I18N = {
     bk_list: "Gespeicherte Backups", bk_empty: "Noch kein Backup gespeichert.", bk_more: "{n} weitere nicht angezeigt",
     bk_restore_hint: "Einspielen: Oberfläche der FRITZ!Box, System, Sicherung.",
     ev_backup_created: "Backup gespeichert: {file}",
+    ev_backup_confirm: "Backup wartet auf Bestätigung an der FRITZ!Box",
+    bk_confirm: "Bestätige das Backup jetzt, du hast 2 Minuten: {how}.", bk_cf_button: "drücke eine Taste an der FRITZ!Box", bk_cf_dtmf: "wähle an einem Telefon an der FRITZ!Box {code}", bk_cf_or: " oder ", bk_cancel: "Abbrechen", bk_cf_app: "gib unten den Code aus der Authenticator-App ein", bk_confirm_app: "Bestätige das Backup: Gib den 6-stelligen Code aus deiner Authenticator-App ein.", bk_code: "Code aus der App", bk_code_send: "Bestätigen", bk_code_checking: "Code wird geprüft …", bk_code_rejected: "Der Code wurde nicht angenommen. Gib den nächsten Code ein.",
     c_errors: "Abschnitte mit Fehlern",
     w_empty_reason: "Die FRITZ!Box hat die WLAN-Abfrage abgelehnt ({reason}). Prüfe, ob der Benutzer das Recht „FRITZ!Box Einstellungen“ hat.",
     dsl_inactive: "Keine DSL-Leitung aktiv (Status: {status}). Werte gibt es nur bei bestehender Leitung.",
@@ -552,6 +576,8 @@ const I18N = {
     bk_list: "Saved backups", bk_empty: "No backup saved yet.", bk_more: "{n} more not shown",
     bk_restore_hint: "Restore: FRITZ!Box interface, System, Backup.",
     ev_backup_created: "Backup saved: {file}",
+    ev_backup_confirm: "Backup waiting for confirmation on the FRITZ!Box",
+    bk_confirm: "Confirm the backup now, you have 2 minutes: {how}.", bk_cf_button: "press a button on the FRITZ!Box", bk_cf_dtmf: "dial {code} on a phone connected to the FRITZ!Box", bk_cf_or: " or ", bk_cancel: "Cancel", bk_cf_app: "enter the code from your authenticator app", bk_confirm_app: "Confirm the backup: enter the 6-digit code from your authenticator app.", bk_code: "Code from the app", bk_code_send: "Confirm", bk_code_checking: "Checking the code …", bk_code_rejected: "The code was not accepted. Enter the next code.",
     c_errors: "Sections with errors",
     w_empty_reason: "The FRITZ!Box rejected the Wi-Fi query ({reason}). Check that the user has the \"FRITZ!Box settings\" right.",
     dsl_inactive: "No DSL line active (status: {status}). Values only exist while the line is up.",
@@ -602,6 +628,8 @@ const I18N = {
     bk_list: "Opgeslagen back-ups", bk_empty: "Nog geen back-up opgeslagen.", bk_more: "{n} meer niet getoond",
     bk_restore_hint: "Terugzetten: interface van de FRITZ!Box, Systeem, Back-up.",
     ev_backup_created: "Back-up opgeslagen: {file}",
+    ev_backup_confirm: "Back-up wacht op bevestiging op de FRITZ!Box",
+    bk_confirm: "Bevestig de back-up nu, je hebt 2 minuten: {how}.", bk_cf_button: "druk op een knop van de FRITZ!Box", bk_cf_dtmf: "kies {code} op een telefoon aan de FRITZ!Box", bk_cf_or: " of ", bk_cancel: "Annuleren", bk_cf_app: "voer de code uit je authenticator-app in", bk_confirm_app: "Bevestig de back-up: voer de 6-cijferige code uit je authenticator-app in.", bk_code: "Code uit de app", bk_code_send: "Bevestigen", bk_code_checking: "Code wordt gecontroleerd …", bk_code_rejected: "De code is niet geaccepteerd. Voer de volgende code in.",
     c_errors: "Onderdelen met fouten",
     w_empty_reason: "De FRITZ!Box heeft de wifi-opvraging geweigerd ({reason}). Controleer of de gebruiker het recht \"FRITZ!Box-instellingen\" heeft.",
     dsl_inactive: "Geen DSL-lijn actief (status: {status}). Waarden zijn er alleen bij een bestaande lijn.",
@@ -732,11 +760,21 @@ function detectModuleEntities(hass, def) {
   const out = {};
   const entities = (hass && hass.entities) || {};
   const ids = Object.keys(entities).sort();
-  for (const [key, translationKey] of Object.entries(def.keys)) {
-    const id = ids.find((eid) => {
+  const find = (translationKey, device) =>
+    ids.find((eid) => {
       const e = entities[eid];
-      return e && e.platform === def.domain && e.translation_key === translationKey && !e.hidden;
+      return e && e.platform === def.domain && e.translation_key === translationKey && !e.hidden && (!device || e.device_id === device);
     });
+  let device;
+  for (const [key, translationKey] of Object.entries(def.keys)) {
+    const id = find(translationKey, device) || find(translationKey);
+    if (!id) continue;
+    out[key] = id;
+    device = device || entities[id].device_id;
+  }
+  // Weitere Sensoren nur vom selben Gerät, damit sich zwei Einträge nicht mischen.
+  for (const [key, translationKey] of Object.entries(def.optional || {})) {
+    const id = find(translationKey, device);
     if (id) out[key] = id;
   }
   // Rückfall für die Geräteliste: der Sammelsensor trägt das Attribut "hosts" (eine Liste).
@@ -884,6 +922,7 @@ a.link:hover { text-decoration: underline; }
 .pill.exp { --c: var(--fbm-color-warning, var(--warning-color, #ff9800)); }
 .field.stack { flex-direction: column; align-items: stretch; gap: 6px; }
 .field.stack input[type=password] { flex: none; width: 100%; box-sizing: border-box; }
+.field input[data-bkcode] { flex: 0 1 210px; min-width: 0; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color, transparent); color: var(--primary-text-color); font: inherit; }
 .field input[type=password] { flex: 1 1 140px; min-width: 0; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--divider-color); background: var(--card-background-color, transparent); color: var(--primary-text-color); font: inherit; }
 .bk { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 5px 0; font-size: .88rem; border-bottom: 1px dashed color-mix(in srgb, var(--divider-color) 70%, transparent); }
 .bk:last-child { border-bottom: 0; }
@@ -902,6 +941,7 @@ const EVENT_SEVERITY = {
   ip_changed: "info", firmware_update: "info", wlan_changed: "info", option_changed: "info",
   reboot_requested: "warning", reconnect_requested: "warning",
   backup_created: "success",
+  backup_confirm: "warning",
 };
 const TOAST_MS = 5000;
 const CONFIRM_MS = 5000;
@@ -945,6 +985,7 @@ class FritzboxManagerCard extends HTMLElement {
     this._sig = "";
     this._popupSig = "";
     this._toastTimer = null;
+    this._bkCode = ""; // Code der Authenticator-App: nur bis zum Absenden
     this._bkPw = ""; // Backup-Kennwort: nur im Speicher dieser Karte, nie gespeichert
     this._onKey = (e) => {
       if (e.key === "Escape" && this._popup) this._closePopup();
@@ -958,6 +999,7 @@ class FritzboxManagerCard extends HTMLElement {
     root.addEventListener("input", (e) => {
       const el = e.target;
       if (el && el.dataset && el.dataset.bkpw !== undefined) this._bkPw = String(el.value || "");
+      if (el && el.dataset && el.dataset.bkcode !== undefined) this._bkCode = String(el.value || "").replace(/\D/g, "");
     });
     // "toggle" bubbelt nicht - deshalb in der Capture-Phase. Kein Neuzeichnen hier (Endlosschleife).
     root.addEventListener(
@@ -1218,6 +1260,12 @@ class FritzboxManagerCard extends HTMLElement {
       case "clear_events":
         if (this._canEdit()) this._act({ action: "clear_events" });
         break;
+      case "backup_code":
+        this._sendBackupCode();
+        break;
+      case "cancel_backup":
+        if (this._canEdit()) this._act({ action: "cancel_backup" });
+        break;
       case "create_backup":
         this._createBackup();
         break;
@@ -1231,6 +1279,11 @@ class FritzboxManagerCard extends HTMLElement {
 
   _onKeydown(e) {
     if (this._fromModule(e)) return;
+    if (e.key === "Enter" && e.target && e.target.dataset && e.target.dataset.bkcode !== undefined) {
+      e.preventDefault();
+      this._sendBackupCode();
+      return;
+    }
     if (e.key === "Enter" && e.target && e.target.dataset && e.target.dataset.bkpw !== undefined) {
       e.preventDefault();
       this._createBackup();
@@ -1292,6 +1345,13 @@ class FritzboxManagerCard extends HTMLElement {
     ]);
   }
 
+  _sendBackupCode() {
+    const code = this._bkCode || "";
+    if (!this._canEdit() || code.length !== 6) return;
+    this._bkCode = "";
+    this._act({ action: "backup_code", code });
+  }
+
   _render() {
     if (!this._config) return;
     const sig = this._signature();
@@ -1305,6 +1365,8 @@ class FritzboxManagerCard extends HTMLElement {
     this._msw.fuellen(main);
     const pwInput = main.querySelector("[data-bkpw]");
     if (pwInput && this._bkPw) pwInput.value = this._bkPw;
+    const codeInput = main.querySelector("[data-bkcode]");
+    if (codeInput && this._bkCode) codeInput.value = this._bkCode;
     if (fk) {
       const el = main.querySelector(`[data-fk="${fk}"]`);
       if (el) el.focus();
@@ -1340,12 +1402,36 @@ class FritzboxManagerCard extends HTMLElement {
     return !!app.version && app.version !== CARD_VERSION;
   }
 
+  /** Läuft ein Backup: Hinweis, bei verlangter Bestätigung mit Anleitung und Abbruch. */
+  _backupBannerHtml() {
+    const t = (k, p) => this._t(k, p);
+    const confirm = this._snap.backup_confirm;
+    if (!confirm) return `<div class="banner live"><ha-icon icon="mdi:backup-restore"></ha-icon><div class="grow">${esc(t("bk_running"))}</div></div>`;
+    const methods = confirm.methods || [];
+    const ways = [];
+    if (methods.includes("button")) ways.push(t("bk_cf_button"));
+    if (methods.includes("dtmf") && confirm.code) ways.push(t("bk_cf_dtmf", { code: confirm.code }));
+    const app = methods.includes("googleauth");
+    if (app && ways.length) ways.push(t("bk_cf_app"));
+    const text = ways.length ? t("bk_confirm", { how: ways.join(t("bk_cf_or")) }) : t("bk_confirm_app");
+    let entry = "";
+    if (app && this._canEdit()) {
+      entry = confirm.checking
+        ? `<div>${esc(t("bk_code_checking"))}</div>`
+        : `<div class="field"><input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" data-bkcode data-fk="bkcode" aria-label="${esc(t("bk_code"))}" placeholder="${esc(t("bk_code"))}"><button class="btn small" data-act="backup_code">${esc(t("bk_code_send"))}</button></div>`;
+      if (confirm.error === "code_rejected") entry = `<div>${esc(t("bk_code_rejected"))}</div>${entry}`;
+    }
+    const badge = app ? this._msw.zeile("backup_authenticator", "backup_authenticator") : this._msw.zeile("backup_confirm", "backup_confirm");
+    const cancel = this._canEdit() ? `<button class="btn small" data-act="cancel_backup">${esc(t("bk_cancel"))}</button>` : "";
+    return `<div class="banner warning" role="alert"><ha-icon icon="mdi:shield-key-outline"></ha-icon><div class="grow">${esc(text)}${entry}<div>${badge}</div></div>${cancel}</div>`;
+  }
+
   _bannersHtml() {
     const t = (k, p) => this._t(k, p);
     const snap = this._snap;
     const app = snap.app || {};
     let h = "";
-    if ((snap.jobs || []).includes("backup")) h += `<div class="banner live"><ha-icon icon="mdi:backup-restore"></ha-icon><div class="grow">${esc(t("bk_running"))}</div></div>`;
+    if ((snap.jobs || []).includes("backup")) h += this._backupBannerHtml();
     if (snap.reboot_pending) h += `<div class="banner live"><ha-icon icon="mdi:restart"></ha-icon><div class="grow">${esc(t("reboot_running"))}</div></div>`;
     else if (!snap.connected) h += `<div class="banner error"><ha-icon icon="mdi:lan-disconnect"></ha-icon><div class="grow">${esc(t("conn_lost"))}</div></div>`;
     if (this._mismatch()) h += `<div class="banner warning"><ha-icon icon="mdi:alert"></ha-icon><div class="grow">${esc(t("card_mismatch", { card: CARD_VERSION, integration: app.version }))}</div></div>`;
@@ -1693,7 +1779,7 @@ class FritzboxManagerCard extends HTMLElement {
     const loaded = !!(window.customElements && window.customElements.get(def.tag));
     const detected = detectModuleEntities(this._hass, def);
     const override = this._config[`module_${name}_config`];
-    const config = { ...detected, ...(override && typeof override === "object" ? override : {}) };
+    const config = { ...(def.defaults || {}), ...detected, ...(override && typeof override === "object" ? override : {}) };
     const missingKeys = Object.keys(def.keys).filter((k) => !config[k]);
     let state = "ready";
     if (!loaded) state = "missing";
@@ -1730,7 +1816,7 @@ class FritzboxManagerCard extends HTMLElement {
   _modulePopupShell(name) {
     const t = (k, p) => this._t(k, p);
     const def = MODULES[name];
-    return `<div class="backdrop" data-act="backdrop"><div class="popup wide" role="dialog" aria-modal="true" aria-label="${esc(t(def.label))}"><div class="phead"><ha-icon icon="${def.icon}"></ha-icon><div class="ptitle">${esc(t(def.label))}</div><button class="btn icon" data-act="popup_close" aria-label="${esc(t("b_close"))}" title="${esc(t("b_close"))}"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="pbody module" id="modbody"><div class="empty">${esc(t("loading"))}</div></div></div></div>`;
+    return `<div class="backdrop" data-act="backdrop"><div class="popup wide" role="dialog" aria-modal="true" aria-label="${esc(t(def.label))}"><div class="phead"><ha-icon icon="${def.icon}"></ha-icon><div class="ptitle">${esc(t(def.label))}</div>${name === "calls" ? this._msw.zeile("calls_full", "calls_full") : ""}<button class="btn icon" data-act="popup_close" aria-label="${esc(t("b_close"))}" title="${esc(t("b_close"))}"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="pbody module" id="modbody"><div class="empty">${esc(t("loading"))}</div></div></div></div>`;
   }
 
   async _mountModule(name) {
@@ -1805,6 +1891,7 @@ class FritzboxManagerCard extends HTMLElement {
       if (sig === this._popupSig) return;
       this._popupSig = sig;
       host.innerHTML = this._modulePopupShell(this._popup.key);
+      this._msw.fuellen(host);
       this._modBody = host.querySelector("#modbody");
       this._mountModule(this._popup.key);
     }

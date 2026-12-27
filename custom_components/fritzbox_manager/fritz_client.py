@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): e6a28968e8e7781c04b543dcd68072266bdc9e7462f4419dc202f4a60c474b1a
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 968b6098ccadca157d9116bebcfdbab26e324c01c00bc75c99390ddfdaf6785f
 """Blockierender TR-064-Zugriff auf die FRITZ!Box (fritzconnection).
 
 Alle Methoden blockieren und müssen aus dem Executor aufgerufen werden.
@@ -13,7 +13,10 @@ Abschnitt - der Rest wird weiter geliefert.
 from __future__ import annotations
 
 import logging
+import queue
+import re
 import threading
+import time
 from typing import Any, Callable
 from urllib.parse import urlsplit, urlunsplit
 
@@ -40,6 +43,16 @@ from .webui import WebUi, WebUiError
 _LOGGER = logging.getLogger(__name__)
 
 MAX_WLAN_NETWORKS = 6
+
+# Zusätzliche Bestätigung (Zwei-Faktor) für geschützte TR-064-Aktionen.
+AUTH_SERVICE = "X_AVM-DE_Auth1"
+CONFIRM_TIMEOUT = 120
+CONFIRM_POLL_SECONDS = 2
+CONFIRM_CODE_ATTEMPTS = 3
+_TOKEN_RE = re.compile(r"^[A-Za-z0-9-]{8,80}$")
+_TOKEN_HEADER = (
+    '<s:Header><avm:token xmlns:avm="avm.de" s:mustUnderstand="1">{}</avm:token></s:Header>'
+)
 
 # Fehler, die bedeuten: "Diese Box kann das nicht" (kein Fehler der Verbindung).
 _UNSUPPORTED = (
@@ -75,6 +88,41 @@ class FritzBackupError(FritzActionFailed):
     def __init__(self, reason: str) -> None:
         super().__init__(reason)
         self.reason = reason
+
+
+def _upnp_code(ex: Exception) -> str | None:
+    """UPnP-Fehlernummer aus der Meldung von fritzconnection (z. B. 866)."""
+    found = re.search(r"errorCode:\s*(\d+)", str(ex))
+    return found.group(1) if found else None
+
+
+def _set_token(fc: FritzConnection, token: str | None) -> None:
+    """``<avm:token>`` in den SOAP-Kopf dieser Verbindung setzen (``None``: wieder entfernen).
+
+    fritzconnection kennt keinen eigenen SOAP-Kopf, deshalb wird der Aufbau des Rumpfs
+    je Objekt ergänzt. Nur für die eigene Backup-Verbindung verwenden.
+    """
+    soaper = fc.soaper
+    soaper.__dict__.pop("get_body", None)
+    if token is None:
+        return
+    original = soaper.get_body
+    header = _TOKEN_HEADER.format(token)
+    soaper.get_body = lambda *args, **kwargs: header + original(*args, **kwargs)
+
+
+def parse_confirm_methods(value: Any) -> tuple[list[str], str | None]:
+    """``button,dtmf;*11234,googleauth`` in (Methoden, Telefoncode) zerlegen."""
+    methods: list[str] = []
+    code: str | None = None
+    for part in str(value or "").split(","):
+        name, _, extra = part.strip().partition(";")
+        if name not in ("button", "dtmf", "googleauth"):
+            continue
+        methods.append(name)
+        if name == "dtmf" and re.fullmatch(r"[*#0-9]{2,12}", extra.strip()):
+            code = extra.strip()
+    return methods, code
 
 
 class _SectionFailed(Exception):
@@ -531,51 +579,186 @@ class FritzClient:
         """Internetverbindung trennen und neu aufbauen (neue IP-Adresse)."""
         self._action(self._wan_service(), "ForceTermination")
 
-    def export_config(self, password: str, max_bytes: int = BACKUP_MAX_BYTES) -> bytes:
+    def export_config(
+        self,
+        password: str,
+        max_bytes: int = BACKUP_MAX_BYTES,
+        *,
+        on_confirm: Callable[[dict[str, Any]], None] | None = None,
+        cancel: threading.Event | None = None,
+        codes: queue.SimpleQueue | None = None,
+    ) -> bytes:
         """Einstellungen der Box (mit ``password`` verschlüsselt) per TR-064 holen. EXPERIMENTELL.
 
         Ablauf nach der Beschreibung von AVM (DeviceConfig, ``X_AVM-DE_GetConfigFile``): Die Box
-        liefert eine kurzlebige Download-Adresse (HTTPS, unter 30 Sekunden gültig, Digest-
-        Anmeldung mit dem TR-064-Benutzer). Das Kennwort schützt die Datei; es wird nicht
+        liefert eine kurzlebige Download-Adresse. Verlangt sie eine zusätzliche Bestätigung
+        (UPnP-Fehler 866), wird diese über ``X_AVM-DE_Auth`` angefordert: ``on_confirm`` erfährt,
+        wie bestätigt werden kann, und die Methode wartet bis zu ``CONFIRM_TIMEOUT`` Sekunden.
+
+        Ein Code der Authenticator-App (aus ``codes``) lässt sich über TR-064 nicht übergeben:
+        Dann läuft das Backup über die Weboberfläche der Box.
+
+        Es wird eine eigene Verbindung benutzt und die Sperre der Abfrage nicht gehalten, damit
+        die Werte der Box während des Wartens weiter aktualisiert werden. Das Kennwort wird nicht
         gespeichert und nicht protokolliert.
         """
-        with self._lock:
-            if self._fc is None:
-                self._connect_locked()
-            fc = self._fc
-            assert fc is not None
+        cancel = cancel or threading.Event()
+        try:
+            fc = FritzConnection(
+                address=self._host,
+                port=self._port,
+                user=self._username,
+                password=self._password,
+                timeout=REQUEST_TIMEOUT,
+                use_tls=self._ssl,
+            )
             try:
-                result = self._call(
-                    "DeviceConfig1", "X_AVM-DE_GetConfigFile", **{"NewX_AVM-DE_Password": password}
-                )
-                url = _text(result.get("NewX_AVM-DE_ConfigFileUrl"))
-                if not url:
-                    raise FritzBackupError("no_url")
-                return self._download(fc, url, max_bytes)
-            except FritzBackupError:
-                raise
-            except FritzAuthorizationError as ex:
-                self._fc = None
-                raise FritzInvalidAuth(str(ex)) from ex
-            except FritzArgumentStringToShortError as ex:
-                raise FritzBackupError("password_short") from ex
-            except FritzArgumentStringToLongError as ex:
-                raise FritzBackupError("password_long") from ex
-            except FritzArgumentCharacterError as ex:
-                raise FritzBackupError("password_chars") from ex
-            except FritzArgumentError as ex:
-                raise FritzBackupError("password_invalid") from ex
-            except FritzSecurityError as ex:
-                raise FritzBackupError("no_permission") from ex
-            except (FritzServiceError, FritzActionError, FritzLookUpError) as ex:
-                raise FritzBackupError("unsupported") from ex
-            except FritzInternalError as ex:
-                raise FritzBackupError("refused") from ex
-            except (RequestException, OSError) as ex:
-                self._fc = None
-                raise FritzCannotConnect(type(ex).__name__) from ex
+                return self._export(fc, password, max_bytes)
             except FritzConnectionException as ex:
-                raise FritzBackupError("refused") from ex
+                if _upnp_code(ex) != "866":
+                    raise
+            codes = codes or queue.SimpleQueue()
+            token, app_code = self._confirm(fc, on_confirm, cancel, codes)
+            if app_code is not None:
+                return self._export_web(password, app_code, max_bytes, on_confirm, cancel, codes)
+            try:
+                _set_token(fc, token)
+                return self._export(fc, password, max_bytes)
+            finally:
+                self._end_confirmation(fc)
+        except FritzBackupError:
+            raise
+        except FritzAuthorizationError as ex:
+            raise FritzInvalidAuth(str(ex)) from ex
+        except FritzArgumentStringToShortError as ex:
+            raise FritzBackupError("password_short") from ex
+        except FritzArgumentStringToLongError as ex:
+            raise FritzBackupError("password_long") from ex
+        except FritzArgumentCharacterError as ex:
+            raise FritzBackupError("password_chars") from ex
+        except FritzArgumentError as ex:
+            raise FritzBackupError("password_invalid") from ex
+        except FritzSecurityError as ex:
+            raise FritzBackupError("no_permission") from ex
+        except (FritzServiceError, FritzActionError, FritzLookUpError) as ex:
+            raise FritzBackupError("unsupported") from ex
+        except (RequestException, OSError) as ex:
+            raise FritzCannotConnect(type(ex).__name__) from ex
+        except FritzConnectionException as ex:
+            reason = {"867": "confirm_blocked", "868": "confirm_busy"}.get(_upnp_code(ex) or "", "refused")
+            raise FritzBackupError(reason) from ex
+
+    def _export(self, fc: FritzConnection, password: str, max_bytes: int) -> bytes:
+        result = fc.call_action(
+            "DeviceConfig1",
+            "X_AVM-DE_GetConfigFile",
+            arguments={"NewX_AVM-DE_Password": password},
+        )
+        url = _text(result.get("NewX_AVM-DE_ConfigFileUrl"))
+        if not url:
+            raise FritzBackupError("no_url")
+        return self._download(fc, url, max_bytes)
+
+    def _confirm(
+        self,
+        fc: FritzConnection,
+        on_confirm: Callable[[dict[str, Any]], None] | None,
+        cancel: threading.Event,
+        codes: queue.SimpleQueue,
+    ) -> tuple[str, str | None]:
+        """Zusätzliche Bestätigung anfordern und abwarten.
+
+        Gibt ``(Token, None)`` zurück oder ``("", Code)``, wenn ein Code der App eingegeben wurde.
+        """
+        if AUTH_SERVICE not in fc.services:
+            raise FritzBackupError("confirm_unsupported")
+        started = fc.call_action(AUTH_SERVICE, "SetConfig", arguments={"NewAction": "start"})
+        token = _text(started.get("NewToken")) or ""
+        if not _TOKEN_RE.match(token):
+            raise FritzBackupError("confirm_failed")
+        _set_token(fc, token)
+        confirmed = False
+        try:
+            methods, code = parse_confirm_methods(started.get("NewMethods"))
+            if not methods:
+                raise FritzBackupError("confirm_unsupported")
+            if on_confirm is not None:
+                on_confirm({"methods": methods, "code": code, "timeout": CONFIRM_TIMEOUT})
+            state = _text(started.get("NewState"))
+            deadline = time.monotonic() + CONFIRM_TIMEOUT
+            failures = 0
+            while state != "authenticated":
+                if state in ("stopped", "blocked", "failure"):
+                    raise FritzBackupError(
+                        "confirm_blocked" if state == "blocked" else "confirm_failed"
+                    )
+                if time.monotonic() >= deadline:
+                    raise FritzBackupError("confirm_timeout")
+                if cancel.wait(CONFIRM_POLL_SECONDS):
+                    raise FritzBackupError("confirm_cancelled")
+                if "googleauth" in methods and not codes.empty():
+                    # ``finally`` beendet die Bestätigung über TR-064, bevor die Oberfläche beginnt.
+                    return "", codes.get()
+                try:
+                    state = _text(fc.call_action(AUTH_SERVICE, "GetState").get("NewState"))
+                    failures = 0
+                except FritzAuthorizationError:
+                    raise
+                except (FritzConnectionException, RequestException, OSError):
+                    failures += 1
+                    if failures >= 3:
+                        raise
+            confirmed = True
+            return token, None
+        finally:
+            if not confirmed:
+                self._end_confirmation(fc)
+
+    def _export_web(
+        self,
+        password: str,
+        app_code: str,
+        max_bytes: int,
+        on_confirm: Callable[[dict[str, Any]], None] | None,
+        cancel: threading.Event,
+        codes: queue.SimpleQueue,
+    ) -> bytes:
+        """Backup über die Weboberfläche mit einem Code der Authenticator-App. EXPERIMENTELL."""
+        web = WebUi(self._host, self._username, self._password, self._ssl)
+        try:
+            deadline = time.monotonic() + CONFIRM_TIMEOUT
+            attempts = 1
+            while not web.confirm_totp(app_code):
+                # Wenige Versuche, damit die Box die Bestätigung nicht sperrt.
+                if attempts >= CONFIRM_CODE_ATTEMPTS:
+                    raise FritzBackupError("code_rejected")
+                if on_confirm is not None:
+                    on_confirm({"methods": ["googleauth"], "code": None, "error": "code_rejected"})
+                while codes.empty():
+                    if time.monotonic() >= deadline:
+                        raise FritzBackupError("confirm_timeout")
+                    if cancel.wait(0.5):
+                        raise FritzBackupError("confirm_cancelled")
+                app_code = codes.get()
+                attempts += 1
+            if cancel.is_set():
+                raise FritzBackupError("confirm_cancelled")
+            return web.download_config(password, max_bytes)
+        except WebUiError as ex:
+            reason = {"web_login": "web_login", "web_blocked": "confirm_blocked"}.get(ex.reason, "web_failed")
+            raise FritzBackupError(reason) from ex
+        finally:
+            web.close()
+
+    @staticmethod
+    def _end_confirmation(fc: FritzConnection) -> None:
+        """Laufende Bestätigung beenden (best effort), damit die Box nicht „beschäftigt“ bleibt."""
+        try:
+            fc.call_action(AUTH_SERVICE, "SetConfig", arguments={"NewAction": "stop"})
+        except Exception:  # noqa: BLE001 - Aufräumen darf nie etwas kippen
+            _LOGGER.debug("Bestätigung ließ sich nicht beenden")
+        finally:
+            _set_token(fc, None)
 
     def _download(self, fc: FritzConnection, url: str, max_bytes: int) -> bytes:
         """Download-Adresse der Box abrufen (nur bei der eingerichteten Box, ohne Weiterleitungen)."""
